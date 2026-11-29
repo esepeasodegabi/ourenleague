@@ -4,12 +4,12 @@
   "timezone": "Europe/Madrid",
   "start": "2026-11-09",
   "end": "2026-11-29",
-  "generated_at": "2026-11-29T12:13:41+01:00",
+  "generated_at": "2026-11-29T13:17:36+01:00",
   "data_until": "2026-11-29",
   "top": 40,
-  "total_ranked": 177,
-  "people_with_attendance": 176,
-  "attended_classes": 93,
+  "total_ranked": 178,
+  "people_with_attendance": 178,
+  "attended_classes": 94,
   "social_pending": false,
   "referral_links": 455,
   "rules": {
@@ -682,9 +682,9 @@
       "name": "Anaís A.",
       "initials": "AA",
       "photo": "img/59ee81151873e9ed.jpg",
-      "points": 64,
+      "points": 66,
       "training_days": 8,
-      "classes": 9,
+      "classes": 10,
       "breakdown": [
         {
           "key": "vuelta",
@@ -775,9 +775,9 @@
         {
           "key": "doblete",
           "label": "Doblete",
-          "points": 2,
-          "count": 1,
-          "detail": "1 × 2",
+          "points": 4,
+          "count": 2,
+          "detail": "2 × 2",
           "pending": false,
           "events": [
             {
@@ -787,6 +787,14 @@
               "trainer": "Paola C.",
               "points": 2,
               "reason": "Doblete: 2 clases (14:30, 17:00)"
+            },
+            {
+              "date": "2026-11-29",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 2,
+              "reason": "Doblete: 2 clases (11:00, 12:00)"
             }
           ]
         },
@@ -820,8 +828,165 @@
       ]
     },
     {
-      "key": "06e3beecafa29b5a",
+      "key": "e752e19f63ebedeb",
       "rank": 6,
+      "name": "Joaquin P.",
+      "initials": "JP",
+      "photo": "img/e752e19f63ebedeb.jpg",
+      "points": 64,
+      "training_days": 12,
+      "classes": 12,
+      "breakdown": [
+        {
+          "key": "vuelta",
+          "label": "Vuelta",
+          "points": 0,
+          "count": 0,
+          "detail": "sin vueltas",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "racha_2s",
+          "label": "Racha 2 semanas",
+          "points": 10,
+          "count": 1,
+          "detail": "1 × 10",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-18",
+              "time": "20:30",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 10,
+              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
+            }
+          ]
+        },
+        {
+          "key": "racha_mes",
+          "label": "Racha 1 mes",
+          "points": 0,
+          "count": 0,
+          "detail": "sin racha",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "rutina",
+          "label": "Rutina",
+          "points": 54,
+          "count": 9,
+          "detail": "3 × 5 (día 2) + 3 × 6 (día 3) + 3 × 7 (día 4)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-11",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 5,
+              "reason": "2.º día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-12",
+              "time": "21:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-15",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 7,
+              "reason": "4.º día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-18",
+              "time": "20:30",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 5,
+              "reason": "2.º día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-19",
+              "time": "20:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-20",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Dante K.",
+              "points": 7,
+              "reason": "4.º día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-25",
+              "time": "09:30",
+              "class_name": "Fitboxing",
+              "trainer": "Aida P.",
+              "points": 5,
+              "reason": "2.º día de la semana 23–29 nov"
+            },
+            {
+              "date": "2026-11-28",
+              "time": "10:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 23–29 nov"
+            },
+            {
+              "date": "2026-11-29",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 7,
+              "reason": "4.º día de la semana 23–29 nov"
+            }
+          ]
+        },
+        {
+          "key": "doblete",
+          "label": "Doblete",
+          "points": 0,
+          "count": 0,
+          "detail": "sin dobletes",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_reserva",
+          "label": "I ❤️ BF reservas",
+          "points": 0,
+          "count": 0,
+          "detail": "sin reservas de invitados",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_conversion",
+          "label": "I ❤️ BF conversiones",
+          "points": 0,
+          "count": 0,
+          "detail": "sin conversiones de invitados",
+          "pending": false,
+          "events": []
+        }
+      ]
+    },
+    {
+      "key": "06e3beecafa29b5a",
+      "rank": 7,
       "name": "JUAN JOSE N.",
       "initials": "JN",
       "photo": "img/06e3beecafa29b5a.jpg",
@@ -970,7 +1135,7 @@
     },
     {
       "key": "7a575d9985642205",
-      "rank": 7,
+      "rank": 8,
       "name": "Iñigo G.",
       "initials": "IG",
       "photo": "img/7a575d9985642205.jpg",
@@ -1119,7 +1284,7 @@
     },
     {
       "key": "373e5054df476ca0",
-      "rank": 8,
+      "rank": 9,
       "name": "Andrea B.",
       "initials": "AB",
       "photo": "img/373e5054df476ca0.jpg",
@@ -1268,7 +1433,7 @@
     },
     {
       "key": "a3d0a7ec0059cecd",
-      "rank": 9,
+      "rank": 10,
       "name": "Carlos A.",
       "initials": "CA",
       "photo": null,
@@ -1383,155 +1548,6 @@
               "trainer": "Dante K.",
               "points": 7,
               "reason": "4.º día de la semana 23–29 nov"
-            }
-          ]
-        },
-        {
-          "key": "doblete",
-          "label": "Doblete",
-          "points": 0,
-          "count": 0,
-          "detail": "sin dobletes",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_reserva",
-          "label": "I ❤️ BF reservas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin reservas de invitados",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_conversion",
-          "label": "I ❤️ BF conversiones",
-          "points": 0,
-          "count": 0,
-          "detail": "sin conversiones de invitados",
-          "pending": false,
-          "events": []
-        }
-      ]
-    },
-    {
-      "key": "e752e19f63ebedeb",
-      "rank": 10,
-      "name": "Joaquin P.",
-      "initials": "JP",
-      "photo": "img/e752e19f63ebedeb.jpg",
-      "points": 57,
-      "training_days": 11,
-      "classes": 11,
-      "breakdown": [
-        {
-          "key": "vuelta",
-          "label": "Vuelta",
-          "points": 0,
-          "count": 0,
-          "detail": "sin vueltas",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "racha_2s",
-          "label": "Racha 2 semanas",
-          "points": 10,
-          "count": 1,
-          "detail": "1 × 10",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-18",
-              "time": "20:30",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 10,
-              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
-            }
-          ]
-        },
-        {
-          "key": "racha_mes",
-          "label": "Racha 1 mes",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "rutina",
-          "label": "Rutina",
-          "points": 47,
-          "count": 8,
-          "detail": "3 × 5 (día 2) + 3 × 6 (día 3) + 2 × 7 (día 4)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-11",
-              "time": "11:00",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 5,
-              "reason": "2.º día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-12",
-              "time": "21:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-15",
-              "time": "12:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 7,
-              "reason": "4.º día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-18",
-              "time": "20:30",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 5,
-              "reason": "2.º día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-19",
-              "time": "20:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-20",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": "Dante K.",
-              "points": 7,
-              "reason": "4.º día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-25",
-              "time": "09:30",
-              "class_name": "Fitboxing",
-              "trainer": "Aida P.",
-              "points": 5,
-              "reason": "2.º día de la semana 23–29 nov"
-            },
-            {
-              "date": "2026-11-28",
-              "time": "10:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 23–29 nov"
             }
           ]
         },
@@ -3243,8 +3259,133 @@
       ]
     },
     {
-      "key": "dd0f9c43f8625fc8",
+      "key": "caa4560eb377287e",
       "rank": 24,
+      "name": "Ignacio P.",
+      "initials": "IP",
+      "photo": "img/caa4560eb377287e.jpg",
+      "points": 37,
+      "training_days": 8,
+      "classes": 8,
+      "breakdown": [
+        {
+          "key": "vuelta",
+          "label": "Vuelta",
+          "points": 0,
+          "count": 0,
+          "detail": "sin vueltas",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "racha_2s",
+          "label": "Racha 2 semanas",
+          "points": 10,
+          "count": 1,
+          "detail": "1 × 10",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-20",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Dante K.",
+              "points": 10,
+              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
+            }
+          ]
+        },
+        {
+          "key": "racha_mes",
+          "label": "Racha 1 mes",
+          "points": 0,
+          "count": 0,
+          "detail": "sin racha",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "rutina",
+          "label": "Rutina",
+          "points": 27,
+          "count": 5,
+          "detail": "3 × 5 (día 2) + 2 × 6 (día 3)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-14",
+              "time": "10:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 5,
+              "reason": "2.º día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-15",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-20",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Dante K.",
+              "points": 5,
+              "reason": "2.º día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-28",
+              "time": "10:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 5,
+              "reason": "2.º día de la semana 23–29 nov"
+            },
+            {
+              "date": "2026-11-29",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 23–29 nov"
+            }
+          ]
+        },
+        {
+          "key": "doblete",
+          "label": "Doblete",
+          "points": 0,
+          "count": 0,
+          "detail": "sin dobletes",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_reserva",
+          "label": "I ❤️ BF reservas",
+          "points": 0,
+          "count": 0,
+          "detail": "sin reservas de invitados",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_conversion",
+          "label": "I ❤️ BF conversiones",
+          "points": 0,
+          "count": 0,
+          "detail": "sin conversiones de invitados",
+          "pending": false,
+          "events": []
+        }
+      ]
+    },
+    {
+      "key": "dd0f9c43f8625fc8",
+      "rank": 25,
       "name": "Javier L.",
       "initials": "JL",
       "photo": null,
@@ -3368,8 +3509,133 @@
       ]
     },
     {
+      "key": "da1903bb9bc9211f",
+      "rank": 26,
+      "name": "Yolanda S.",
+      "initials": "YS",
+      "photo": "img/da1903bb9bc9211f.jpg",
+      "points": 37,
+      "training_days": 8,
+      "classes": 8,
+      "breakdown": [
+        {
+          "key": "vuelta",
+          "label": "Vuelta",
+          "points": 0,
+          "count": 0,
+          "detail": "sin vueltas",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "racha_2s",
+          "label": "Racha 2 semanas",
+          "points": 10,
+          "count": 1,
+          "detail": "1 × 10",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-22",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 10,
+              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
+            }
+          ]
+        },
+        {
+          "key": "racha_mes",
+          "label": "Racha 1 mes",
+          "points": 0,
+          "count": 0,
+          "detail": "sin racha",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "rutina",
+          "label": "Rutina",
+          "points": 27,
+          "count": 5,
+          "detail": "3 × 5 (día 2) + 2 × 6 (día 3)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-12",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": null,
+              "points": 5,
+              "reason": "2.º día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-14",
+              "time": "10:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-22",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 5,
+              "reason": "2.º día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-25",
+              "time": "10:30",
+              "class_name": "Fitboxing",
+              "trainer": "Aida P.",
+              "points": 5,
+              "reason": "2.º día de la semana 23–29 nov"
+            },
+            {
+              "date": "2026-11-29",
+              "time": "12:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 23–29 nov"
+            }
+          ]
+        },
+        {
+          "key": "doblete",
+          "label": "Doblete",
+          "points": 0,
+          "count": 0,
+          "detail": "sin dobletes",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_reserva",
+          "label": "I ❤️ BF reservas",
+          "points": 0,
+          "count": 0,
+          "detail": "sin reservas de invitados",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_conversion",
+          "label": "I ❤️ BF conversiones",
+          "points": 0,
+          "count": 0,
+          "detail": "sin conversiones de invitados",
+          "pending": false,
+          "events": []
+        }
+      ]
+    },
+    {
       "key": "aaf89d65607e1a5f",
-      "rank": 25,
+      "rank": 27,
       "name": "Zoraida N.",
       "initials": "ZN",
       "photo": "img/aaf89d65607e1a5f.jpg",
@@ -3495,7 +3761,7 @@
     },
     {
       "key": "8975c6c1715e17e6",
-      "rank": 26,
+      "rank": 28,
       "name": "Sara L.",
       "initials": "SL",
       "photo": "img/8975c6c1715e17e6.jpg",
@@ -3604,8 +3870,134 @@
       ]
     },
     {
+      "key": "406e241ba268aeb8",
+      "rank": 29,
+      "name": "Luis Gerardo R.",
+      "initials": "LR",
+      "photo": "img/406e241ba268aeb8.jpg",
+      "points": 33,
+      "training_days": 7,
+      "classes": 8,
+      "breakdown": [
+        {
+          "key": "vuelta",
+          "label": "Vuelta",
+          "points": 0,
+          "count": 0,
+          "detail": "sin vueltas",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "racha_2s",
+          "label": "Racha 2 semanas",
+          "points": 10,
+          "count": 1,
+          "detail": "1 × 10",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-22",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 10,
+              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
+            }
+          ]
+        },
+        {
+          "key": "racha_mes",
+          "label": "Racha 1 mes",
+          "points": 0,
+          "count": 0,
+          "detail": "sin racha",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "rutina",
+          "label": "Rutina",
+          "points": 21,
+          "count": 4,
+          "detail": "3 × 5 (día 2) + 1 × 6 (día 3)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-12",
+              "time": "17:00",
+              "class_name": "Fitboxing",
+              "trainer": null,
+              "points": 5,
+              "reason": "2.º día de la semana 9–15 nov"
+            },
+            {
+              "date": "2026-11-22",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 5,
+              "reason": "2.º día de la semana 16–22 nov"
+            },
+            {
+              "date": "2026-11-27",
+              "time": "16:00",
+              "class_name": "Fitboxing",
+              "trainer": "Dante K.",
+              "points": 5,
+              "reason": "2.º día de la semana 23–29 nov"
+            },
+            {
+              "date": "2026-11-29",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 23–29 nov"
+            }
+          ]
+        },
+        {
+          "key": "doblete",
+          "label": "Doblete",
+          "points": 2,
+          "count": 1,
+          "detail": "1 × 2",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-11-29",
+              "time": "11:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 2,
+              "reason": "Doblete: 2 clases (11:00, 12:00)"
+            }
+          ]
+        },
+        {
+          "key": "invitacion_reserva",
+          "label": "I ❤️ BF reservas",
+          "points": 0,
+          "count": 0,
+          "detail": "sin reservas de invitados",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_conversion",
+          "label": "I ❤️ BF conversiones",
+          "points": 0,
+          "count": 0,
+          "detail": "sin conversiones de invitados",
+          "pending": false,
+          "events": []
+        }
+      ]
+    },
+    {
       "key": "6e3a354365ecd38d",
-      "rank": 27,
+      "rank": 30,
       "name": "Ana F.",
       "initials": "AF",
       "photo": "img/6e3a354365ecd38d.jpg",
@@ -3721,125 +4113,8 @@
       ]
     },
     {
-      "key": "caa4560eb377287e",
-      "rank": 28,
-      "name": "Ignacio P.",
-      "initials": "IP",
-      "photo": "img/caa4560eb377287e.jpg",
-      "points": 31,
-      "training_days": 7,
-      "classes": 7,
-      "breakdown": [
-        {
-          "key": "vuelta",
-          "label": "Vuelta",
-          "points": 0,
-          "count": 0,
-          "detail": "sin vueltas",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "racha_2s",
-          "label": "Racha 2 semanas",
-          "points": 10,
-          "count": 1,
-          "detail": "1 × 10",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-20",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": "Dante K.",
-              "points": 10,
-              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
-            }
-          ]
-        },
-        {
-          "key": "racha_mes",
-          "label": "Racha 1 mes",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "rutina",
-          "label": "Rutina",
-          "points": 21,
-          "count": 4,
-          "detail": "3 × 5 (día 2) + 1 × 6 (día 3)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-14",
-              "time": "10:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 5,
-              "reason": "2.º día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-15",
-              "time": "12:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-20",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": "Dante K.",
-              "points": 5,
-              "reason": "2.º día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-28",
-              "time": "10:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 5,
-              "reason": "2.º día de la semana 23–29 nov"
-            }
-          ]
-        },
-        {
-          "key": "doblete",
-          "label": "Doblete",
-          "points": 0,
-          "count": 0,
-          "detail": "sin dobletes",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_reserva",
-          "label": "I ❤️ BF reservas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin reservas de invitados",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_conversion",
-          "label": "I ❤️ BF conversiones",
-          "points": 0,
-          "count": 0,
-          "detail": "sin conversiones de invitados",
-          "pending": false,
-          "events": []
-        }
-      ]
-    },
-    {
       "key": "2459ed3810466e45",
-      "rank": 29,
+      "rank": 31,
       "name": "Laura G.",
       "initials": "LG",
       "photo": "img/2459ed3810466e45.jpg",
@@ -3955,125 +4230,8 @@
       ]
     },
     {
-      "key": "406e241ba268aeb8",
-      "rank": 30,
-      "name": "Luis Gerardo R.",
-      "initials": "LR",
-      "photo": "img/406e241ba268aeb8.jpg",
-      "points": 31,
-      "training_days": 7,
-      "classes": 7,
-      "breakdown": [
-        {
-          "key": "vuelta",
-          "label": "Vuelta",
-          "points": 0,
-          "count": 0,
-          "detail": "sin vueltas",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "racha_2s",
-          "label": "Racha 2 semanas",
-          "points": 10,
-          "count": 1,
-          "detail": "1 × 10",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-22",
-              "time": "11:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 10,
-              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
-            }
-          ]
-        },
-        {
-          "key": "racha_mes",
-          "label": "Racha 1 mes",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "rutina",
-          "label": "Rutina",
-          "points": 21,
-          "count": 4,
-          "detail": "3 × 5 (día 2) + 1 × 6 (día 3)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-12",
-              "time": "17:00",
-              "class_name": "Fitboxing",
-              "trainer": null,
-              "points": 5,
-              "reason": "2.º día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-22",
-              "time": "11:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 5,
-              "reason": "2.º día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-27",
-              "time": "16:00",
-              "class_name": "Fitboxing",
-              "trainer": "Dante K.",
-              "points": 5,
-              "reason": "2.º día de la semana 23–29 nov"
-            },
-            {
-              "date": "2026-11-29",
-              "time": "11:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 23–29 nov"
-            }
-          ]
-        },
-        {
-          "key": "doblete",
-          "label": "Doblete",
-          "points": 0,
-          "count": 0,
-          "detail": "sin dobletes",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_reserva",
-          "label": "I ❤️ BF reservas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin reservas de invitados",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_conversion",
-          "label": "I ❤️ BF conversiones",
-          "points": 0,
-          "count": 0,
-          "detail": "sin conversiones de invitados",
-          "pending": false,
-          "events": []
-        }
-      ]
-    },
-    {
       "key": "3e1a2862064c989a",
-      "rank": 31,
+      "rank": 32,
       "name": "Noemí Montserrath O.",
       "initials": "NO",
       "photo": null,
@@ -4154,123 +4312,6 @@
               "time": "17:30",
               "class_name": "Fitboxing",
               "trainer": "Rebeca K.",
-              "points": 5,
-              "reason": "2.º día de la semana 23–29 nov"
-            }
-          ]
-        },
-        {
-          "key": "doblete",
-          "label": "Doblete",
-          "points": 0,
-          "count": 0,
-          "detail": "sin dobletes",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_reserva",
-          "label": "I ❤️ BF reservas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin reservas de invitados",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_conversion",
-          "label": "I ❤️ BF conversiones",
-          "points": 0,
-          "count": 0,
-          "detail": "sin conversiones de invitados",
-          "pending": false,
-          "events": []
-        }
-      ]
-    },
-    {
-      "key": "da1903bb9bc9211f",
-      "rank": 32,
-      "name": "Yolanda S.",
-      "initials": "YS",
-      "photo": "img/da1903bb9bc9211f.jpg",
-      "points": 31,
-      "training_days": 7,
-      "classes": 7,
-      "breakdown": [
-        {
-          "key": "vuelta",
-          "label": "Vuelta",
-          "points": 0,
-          "count": 0,
-          "detail": "sin vueltas",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "racha_2s",
-          "label": "Racha 2 semanas",
-          "points": 10,
-          "count": 1,
-          "detail": "1 × 10",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-22",
-              "time": "12:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 10,
-              "reason": "Racha: semana 2 consecutiva (16–22 nov)"
-            }
-          ]
-        },
-        {
-          "key": "racha_mes",
-          "label": "Racha 1 mes",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "rutina",
-          "label": "Rutina",
-          "points": 21,
-          "count": 4,
-          "detail": "3 × 5 (día 2) + 1 × 6 (día 3)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-11-12",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": null,
-              "points": 5,
-              "reason": "2.º día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-14",
-              "time": "10:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 6,
-              "reason": "3.er día de la semana 9–15 nov"
-            },
-            {
-              "date": "2026-11-22",
-              "time": "12:00",
-              "class_name": "Fitboxing",
-              "trainer": "Alicia G.",
-              "points": 5,
-              "reason": "2.º día de la semana 16–22 nov"
-            },
-            {
-              "date": "2026-11-25",
-              "time": "10:30",
-              "class_name": "Fitboxing",
-              "trainer": "Aida P.",
               "points": 5,
               "reason": "2.º día de la semana 23–29 nov"
             }
