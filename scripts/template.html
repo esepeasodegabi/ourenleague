@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>__LIGA_TITLE__</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070708;
+      --bg-2: #101014;
+      --card: #16161c;
+      --card-2: #1d1d26;
+      --red: #ff2a2a;
+      --gold: #f5c518;
+      --silver: #d5dbe3;
+      --bronze: #d08945;
+      --text: #f6f3ee;
+      --muted: #9b9790;
+      --line: rgba(255,255,255,.08);
+      --glow: rgba(255,42,42,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: Outfit, system-ui, sans-serif;
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 500px at 50% -10%, rgba(255,42,42,.18), transparent 55%),
+        radial-gradient(800px 400px at 100% 10%, rgba(245,197,24,.05), transparent 45%),
+        linear-gradient(180deg, #0c0c10 0%, var(--bg) 40%);
+    }
+    body::before {
+      content: "";
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+      opacity: .35;
+      mix-blend-mode: overlay;
+    }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 80px; position: relative; }
+    header { text-align: center; padding: 22px 0 10px; }
+    .kicker { letter-spacing: .28em; font-size: .72rem; font-weight: 600; color: var(--red); text-transform: uppercase; }
+    h1 { font-family: "Bebas Neue", sans-serif; font-size: clamp(3rem, 9vw, 6.2rem); line-height: .85; margin: 10px 0 8px; letter-spacing: .02em; }
+    h1 span { color: var(--red); }
+    .meta { color: var(--muted); font-size: .95rem; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; }
+    .meta strong { color: var(--text); font-weight: 600; }
+    .season {
+      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+      margin: 12px auto 4px; padding: 7px 16px; border-radius: 999px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .9rem;
+    }
+    .season .dates { font-weight: 600; letter-spacing: .02em; }
+    .status-tag {
+      font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      border-radius: 999px; padding: 3px 9px; border: 1px solid currentColor;
+    }
+    .status-tag.live { color: #5be38a; }
+    .status-tag.upcoming { color: var(--gold); }
+    .status-tag.finished { color: var(--red); }
+    .prizes { margin: 34px 0 6px; }
+    .prizes h2, .section-title {
+      font-family: "Bebas Neue", sans-serif; letter-spacing: .1em; font-size: 1.6rem;
+      text-align: center; margin: 0 0 14px; font-weight: 400;
+    }
+    .prizes h2 span { color: var(--red); }
+    .prize-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .prize {
+      position: relative; overflow: hidden; border-radius: 18px; padding: 18px 16px 16px 72px;
+      background: linear-gradient(160deg, var(--card-2), var(--card)); border: 1px solid var(--line);
+      min-height: 92px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .prize::after {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c, var(--gold));
+    }
+    .prize .medal {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-family: "Bebas Neue", sans-serif; font-size: 1.45rem; color: #111;
+      background: var(--c, var(--gold)); box-shadow: 0 6px 18px rgba(0,0,0,.35);
+    }
+    .prize .pl { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--c, var(--gold)); font-weight: 700; }
+    .prize .what { font-weight: 600; font-size: 1.02rem; margin-top: 3px; line-height: 1.3; }
+    .prize.p1 { --c: var(--gold); border-color: rgba(245,197,24,.35); box-shadow: 0 14px 38px rgba(245,197,24,.10); }
+    .prize.p2 { --c: var(--silver); }
+    .prize.p3 { --c: var(--bronze); }
+    .empty .big { font-family: "Bebas Neue", sans-serif; font-size: 2.2rem; letter-spacing: .06em; color: var(--text); }
+    .empty .countdown { color: var(--gold); font-weight: 600; margin-top: 6px; }
+    .notice {
+      margin: 16px auto 0; max-width: 640px; background: rgba(245,197,24,.08);
+      border: 1px solid rgba(245,197,24,.25); color: #f0d784; border-radius: 12px;
+      padding: 10px 14px; font-size: .88rem;
+    }
+    .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 16px; align-items: end; margin: 42px 0 28px; }
+    .pod {
+      background: linear-gradient(180deg, var(--card-2), var(--card));
+      border: 1px solid var(--line); border-radius: 22px; padding: 22px 16px 18px;
+      text-align: center; cursor: pointer; position: relative; overflow: hidden;
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+    .pod:hover, .pod:focus-visible { transform: translateY(-4px); outline: none; }
+    .pod.first { padding-top: 28px; box-shadow: 0 20px 50px var(--glow); border-color: rgba(245,197,24,.35); }
+    .pod.second { margin-top: 28px; }
+    .pod.third { margin-top: 40px; }
+    .pod .place { font-family: "Bebas Neue", sans-serif; font-size: 2.6rem; letter-spacing: .06em; }
+    .pod.first .place { color: var(--gold); }
+    .pod.second .place { color: var(--silver); }
+    .pod.third .place { color: var(--bronze); }
+    .avatar {
+      width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+      background: #2a2a33; color: var(--text); display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 700; letter-spacing: .04em;
+      flex: 0 0 auto; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pod .avatar { width: 88px; height: 88px; font-size: 1.5rem; border: 3px solid rgba(255,255,255,.12); margin: 0 auto 8px; }
+    .pod.first .avatar { border-color: var(--gold); width: 104px; height: 104px; }
+    .pod.second .avatar { border-color: var(--silver); }
+    .pod.third .avatar { border-color: var(--bronze); }
+    .pod .name { font-size: 1.15rem; font-weight: 700; margin: 4px 0 10px; }
+    .pod .pts { font-family: "Bebas Neue", sans-serif; font-size: 3rem; line-height: 1; }
+    .pod .pts small { font-size: 1rem; letter-spacing: .16em; color: var(--muted); margin-left: 4px; }
+    .pod .days { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+    .list { background: rgba(16,16,20,.72); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; backdrop-filter: blur(8px); }
+    .row { border-top: 1px solid var(--line); cursor: pointer; }
+    .row:first-child { border-top: 0; }
+    .row-main {
+      display: grid; grid-template-columns: 64px auto 1fr auto; gap: 10px;
+      align-items: center; padding: 14px 18px; transition: background .2s ease;
+    }
+    .row:hover .row-main, .row.open .row-main, .row:focus-within .row-main { background: rgba(255,255,255,.03); }
+    .rank { font-family: "Bebas Neue", sans-serif; font-size: 1.7rem; color: var(--muted); }
+    .list .avatar { width: 48px; height: 48px; font-size: .95rem; }
+    .who { font-weight: 600; font-size: 1.05rem; }
+    .sub { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+    .score { font-family: "Bebas Neue", sans-serif; font-size: 2rem; }
+    .score small { font-size: .85rem; color: var(--muted); letter-spacing: .12em; margin-left: 3px; }
+    .breakdown { display: none; padding: 0 18px 18px 82px; animation: rise .35s ease; }
+    .row.open .breakdown, .pod.open .breakdown { display: block; }
+    .pod .breakdown { padding: 14px 0 0; text-align: left; }
+    .break-grid { display: grid; gap: 8px; }
+    .rule {
+      background: var(--bg-2); border-radius: 12px; padding: 10px 12px;
+      border: 1px solid var(--line); cursor: pointer;
+    }
+    .rule-main { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+    .rule .lbl { font-weight: 600; }
+    .rule .det { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+    .rule .num { font-family: "Bebas Neue", sans-serif; font-size: 1.5rem; }
+    .rule.pending { opacity: .55; cursor: default; }
+    .rule.has-events:hover, .rule.open { border-color: rgba(255,42,42,.35); }
+    .hint { color: var(--muted); font-size: .72rem; margin-top: 4px; }
+    .events { display: none; margin: 10px 0 0; padding: 0; list-style: none; }
+    .rule.open .events { display: block; }
+    .events li {
+      display: grid; grid-template-columns: 1fr auto; gap: 8px;
+      padding: 8px 0; border-top: 1px solid var(--line); font-size: .86rem;
+    }
+    .events li:first-child { border-top: 0; }
+    .events .when { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+    .events .ep { font-family: "Bebas Neue", sans-serif; font-size: 1.25rem; }
+    .pill {
+      display: inline-block; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase;
+      border: 1px solid rgba(245,197,24,.4); color: #f0d784; border-radius: 999px; padding: 1px 7px; margin-left: 6px;
+    }
+    .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+    footer { margin-top: 36px; color: var(--muted); font-size: .82rem; line-height: 1.55; text-align: center; }
+    footer h2 { font-family: "Bebas Neue", sans-serif; color: var(--text); letter-spacing: .08em; font-size: 1.4rem; margin: 0 0 8px; }
+    .rules-toggle {
+      appearance: none;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-family: Outfit, system-ui, sans-serif;
+      font-size: .85rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      cursor: pointer;
+      margin: 4px 0 12px;
+    }
+    .rules-toggle:hover, .rules-toggle:focus-visible {
+      border-color: rgba(255,42,42,.45);
+      outline: none;
+    }
+    #rules { text-align: left; max-width: 640px; margin: 0 auto; }
+    #rules ul { margin: 8px 0 12px; padding-left: 1.2em; }
+    #rules li { margin: 0 0 8px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 720px) {
+      .podium { grid-template-columns: 1fr; }
+      .pod.second, .pod.third, .pod.first { margin-top: 0; }
+      .podium .pod.first { order: -1; }
+      .breakdown { padding-left: 18px; }
+      .row-main { grid-template-columns: 44px auto 1fr auto; padding: 12px; gap: 8px; }
+      .prize-grid { grid-template-columns: 1fr; gap: 10px; }
+      .prize { min-height: 76px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">Brooklyn Fitboxing Ourense</div>
+      <h1>Auren <span>League</span></h1>
+      <div class="meta" id="meta"></div>
+      <div class="season" id="season"></div>
+      <div class="notice" id="notice" hidden></div>
+    </header>
+    <section class="prizes" aria-label="Premios">
+      <h2>Premios <span>🏆</span></h2>
+      <div class="prize-grid">
+        <div class="prize p1"><div class="medal">1</div><div class="pl">Primer premio</div><div class="what">Noche de hotel y entrada a balneario</div></div>
+        <div class="prize p2"><div class="medal">2</div><div class="pl">Segundo premio</div><div class="what">Sesión de fisioterapia</div></div>
+        <div class="prize p3"><div class="medal">3</div><div class="pl">Tercer premio</div><div class="what">Mochila y vendas de Brooklyn</div></div>
+      </div>
+    </section>
+    <section class="podium" id="podium"></section>
+    <section class="list" id="list"></section>
+    <footer>
+      <h2>Cómo se puntúa</h2>
+      <button type="button" class="rules-toggle" id="rules-toggle" aria-expanded="false" aria-controls="rules">Mostrar reglas de puntuación</button>
+      <div id="rules" hidden>
+        <p>La liga va del <strong id="rules-start">1/12/2026</strong> al <strong id="rules-end">31/01/2027</strong>, ambos incluidos, y todos empiezan con 0 puntos. Solo puntúa lo que pasa dentro de esas fechas. Solo cuentan las clases a las que el fitboxer acudió (no reservas ni no-shows). Semana de lunes a domingo, hora de Madrid; la primera semana de la liga va del martes 1 al domingo 6 de diciembre.</p>
+        <ul>
+          <li><strong>Vuelta:</strong> 14 pt al volver tras 14 días sin entrenar, 20 pt si el hueco es de 30 días o más (solo el mayor). La vuelta tiene que ser durante la liga; para medir el hueco se tiene en cuenta tu último entreno, aunque fuera antes del inicio.</li>
+          <li><strong>Racha:</strong> semana válida = 2 o más días de entreno; 10 pt cada 2 semanas seguidas y 14 pt cada 4, acumulables.</li>
+          <li><strong>Arranque:</strong> +2 por el primer entreno de cada semana (una vez por semana).</li>
+          <li><strong>Rutina:</strong> el 1.º día de la semana no suma en Rutina (ya suma en Arranque); el 2.º vale 5, el 3.º 6… hasta 10 el 7.º.</li>
+          <li><strong>Doblete:</strong> +2 si haces dos o más clases el mismo día (una sola vez por día).</li>
+          <li><strong>I ❤️ BF:</strong> 5 pt cuando un invitado tuyo reserva, salvo si ese invitado acaba haciéndose cliente (entonces la reserva no suma); 25 pt si se hace cliente. Según el apartado I 💛 BF del portal; solo cuentan reservas y altas con fecha dentro de la liga.</li>
+        </ul>
+        <p>Pulsa un fitboxer para ver el desglose por regla, y pulsa una regla para ver cada punto (fecha, clase y motivo). En esta web pública solo aparece el nombre de pila, la inicial del apellido y la foto de perfil del portal.</p>
+      </div>
+    </footer>
+  </div>
+  <script id="liga-data" type="application/json">__LIGA_DATA_JSON__</script>
+  <script>
+    const data = JSON.parse(document.getElementById("liga-data").textContent);
+    document.title = data.title || "Auren League";
+
+    const fmtDate = (iso) => {
+      if (!iso) return "—";
+      const [y,m,d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
+    const fmtWhen = (iso) => {
+      if (!iso) return "—";
+      return new Date(iso).toLocaleString("es-ES", { timeZone: data.timezone || "Europe/Madrid", dateStyle: "short", timeStyle: "short" });
+    };
+
+    const meta = document.getElementById("meta");
+    meta.innerHTML = `<span>Actualizado <strong>${fmtWhen(data.generated_at)}</strong></span>`;
+
+    const seasonStart = data.season_start || data.start;
+    const seasonEnd = data.season_end;
+    const status = data.status || "live";
+    const statusLabel = { live: "En juego", upcoming: "Próximamente", finished: "Liga finalizada" }[status] || "En juego";
+    const fmtShort = (iso) => {
+      if (!iso) return "";
+      const [y,m,d] = iso.split("-");
+      return `${Number(d)}/${Number(m)}/${y.slice(2)}`;
+    };
+    document.getElementById("season").innerHTML =
+      `<span class="status-tag ${status}">${statusLabel}</span>` +
+      `<span class="dates">${seasonEnd ? `Del ${fmtShort(seasonStart)} al ${fmtShort(seasonEnd)}` : `Desde el ${fmtShort(seasonStart)}`}</span>`;
+    if (seasonStart) document.getElementById("rules-start").textContent = fmtDate(seasonStart);
+    if (seasonEnd) document.getElementById("rules-end").textContent = fmtDate(seasonEnd);
+    if (status === "finished") {
+      const n = document.getElementById("notice");
+      n.hidden = false;
+      n.textContent = `La liga terminó el ${fmtDate(seasonEnd)}. Esta es la clasificación final.`;
+    }
+
+    const rulesToggle = document.getElementById("rules-toggle");
+    const rulesBox = document.getElementById("rules");
+    rulesToggle.addEventListener("click", () => {
+      const open = rulesBox.hidden;
+      rulesBox.hidden = !open;
+      rulesToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      rulesToggle.textContent = open ? "Ocultar reglas de puntuación" : "Mostrar reglas de puntuación";
+    });
+    if (status !== "upcoming" && status !== "finished" && data.data_until && data.data_until < data.end) {
+      const n = document.getElementById("notice");
+      n.hidden = false;
+      n.textContent = `Los datos de asistencia cargados en la base llegan hasta el ${fmtDate(data.data_until)}. Las clases posteriores aún no están en esta clasificación.`;
+    }
+
+    const avatarHtml = (p, cls) => {
+      const initials = p.initials || "?";
+      if (p.photo) {
+        return `<span class="avatar ${cls||""}"><img src="${p.photo}" alt="" onerror="this.parentNode.textContent='${initials}'"></span>`;
+      }
+      return `<span class="avatar ${cls||""}">${initials}</span>`;
+    };
+
+    const eventsHtml = (rule) => {
+      const ev = rule.events || [];
+      if (!ev.length) return "";
+      return `<ul class="events">${ev.map(e => {
+        const when = [fmtDate(e.date), e.time, e.class_name, e.trainer].filter(Boolean).join(" · ");
+        return `<li><div><div>${e.reason}</div><div class="when">${when}</div></div><div class="ep">+${e.points}</div></li>`;
+      }).join("")}</ul>`;
+    };
+
+    const breakdownHtml = (person) => `
+      <div class="breakdown">
+        <div class="break-grid">
+          ${(person.breakdown || []).map(r => {
+            const canOpen = !r.pending && (r.events || []).length;
+            return `
+            <div class="rule ${r.pending ? "pending" : ""} ${canOpen ? "has-events" : ""}" data-rule="${r.key}">
+              <div class="rule-main">
+                <div>
+                  <div class="lbl">${r.label}${r.pending ? '<span class="pill">pendiente</span>' : ""}</div>
+                  <div class="det">${r.detail || ""}</div>
+                  ${canOpen ? '<div class="hint">Pulsa para ver cada punto</div>' : ""}
+                </div>
+                <div class="num">${r.points}</div>
+              </div>
+              ${eventsHtml(r)}
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+
+    const toggleRow = (el) => {
+      const open = el.classList.contains("open");
+      document.querySelectorAll(".row.open, .pod.open").forEach(n => {
+        if (n !== el) {
+          n.classList.remove("open");
+          n.querySelectorAll(".rule.open").forEach(r => r.classList.remove("open"));
+        }
+      });
+      if (!open) el.classList.add("open");
+      else el.classList.remove("open");
+    };
+
+    const bindRules = (root) => {
+      root.querySelectorAll(".rule.has-events").forEach(rule => {
+        rule.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          rule.classList.toggle("open");
+        });
+      });
+    };
+
+    const rankings = data.rankings || [];
+    const podium = document.getElementById("podium");
+    const list = document.getElementById("list");
+
+    if (!rankings.length) {
+      podium.innerHTML = "";
+      if (status === "upcoming") {
+        const startDate = new Date(`${seasonStart}T00:00:00`);
+        const days = Math.ceil((startDate - new Date()) / 86400000);
+        const when = days <= 1 ? "¡Empieza mañana!" : `Faltan ${days} días`;
+        list.innerHTML = `<div class="empty"><div class="big">La liga empieza el ${fmtShort(seasonStart)}</div>
+          <div>Todos los fitboxers empiezan con 0 puntos. Ven a entrenar desde el primer día para sumar.</div>
+          <div class="countdown">${days > 0 ? when : "¡Ya ha empezado! Los primeros puntos aparecerán en la próxima actualización."}</div></div>`;
+      } else {
+        list.innerHTML = `<div class="empty">Todavía no hay entrenos en la liga. Todos los fitboxers están a 0 puntos; los primeros aparecerán en la próxima actualización.</div>`;
+      }
+    } else {
+      const [p1, p2, p3] = [rankings[0], rankings[1], rankings[2]];
+      const podCard = (p, cls, label) => p ? `
+        <article class="pod ${cls}" tabindex="0" data-key="${p.key}">
+          <div class="place">${label}</div>
+          ${avatarHtml(p)}
+          <div class="name">${p.name}</div>
+          <div class="pts">${p.points}<small>PT</small></div>
+          <div class="days">${p.training_days} días de entreno</div>
+          ${breakdownHtml(p)}
+        </article>` : `<div></div>`;
+      podium.innerHTML = podCard(p2, "second", "02") + podCard(p1, "first", "01") + podCard(p3, "third", "03");
+      podium.querySelectorAll(".pod").forEach(el => {
+        el.addEventListener("click", () => toggleRow(el));
+        el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleRow(el); } });
+        bindRules(el);
+      });
+
+      const rest = rankings.slice(3);
+      list.innerHTML = rest.length ? rest.map(p => `
+        <article class="row" tabindex="0" data-key="${p.key}">
+          <div class="row-main">
+            <div class="rank">${String(p.rank).padStart(2,"0")}</div>
+            ${avatarHtml(p)}
+            <div>
+              <div class="who">${p.name}</div>
+              <div class="sub">${p.training_days} días · ${p.classes} clases</div>
+            </div>
+            <div class="score">${p.points}<small>PT</small></div>
+          </div>
+          ${breakdownHtml(p)}
+        </article>
+      `).join("") : "";
+      list.querySelectorAll(".row").forEach(el => {
+        el.addEventListener("click", () => toggleRow(el));
+        el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleRow(el); } });
+        bindRules(el);
+      });
+    }
+
+    // Deep-link for screenshots: ?open=1 opens the first podium card and its first rule with events
+    const params = new URLSearchParams(location.search);
+    if (params.get("open") === "1") {
+      const card = document.querySelector(".pod.first") || document.querySelector(".row");
+      if (card) {
+        card.classList.add("open");
+        const rule = card.querySelector(".rule.has-events");
+        if (rule) rule.classList.add("open");
+      }
+    }
+  </script>
+</body>
+</html>

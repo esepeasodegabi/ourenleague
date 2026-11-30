@@ -48,6 +48,7 @@ STREAK_PAIR_PTS = 10
 STREAK_MONTH_PTS = 14
 RUTINA_PTS = {2: 5, 3: 6, 4: 7, 5: 8, 6: 9, 7: 10}
 DOBLETE_PTS = 2
+ARRANQUE_PTS = 2
 ILBF_BOOKING_PTS = 5
 ILBF_CONVERSION_PTS = 25
 
@@ -434,6 +435,26 @@ def score_rutina(days_in_window: list[date], by_day: dict[date, list[Attendance]
     return RuleLine(key="rutina", label="Rutina", points=points, count=scoring_days, detail=detail, events=events)
 
 
+def score_arranque(days_in_window: list[date], by_day: dict[date, list[Attendance]]) -> RuleLine:
+    """+2 por el primer día de entreno de cada semana (lunes a domingo)."""
+    first_by_week: dict[date, date] = {}
+    for day in sorted(days_in_window):
+        first_by_week.setdefault(week_monday(day), day)
+    events = [
+        _event_from_day(by_day, day, ARRANQUE_PTS, f"Arranque: 1.er entreno de la semana {fmt_week(monday)}")
+        for monday, day in sorted(first_by_week.items())
+    ]
+    n = len(events)
+    return RuleLine(
+        key="arranque",
+        label="Arranque",
+        points=n * ARRANQUE_PTS,
+        count=n,
+        detail=f"{n} × {ARRANQUE_PTS}" if n else "sin semanas",
+        events=events,
+    )
+
+
 def score_doblete(by_day: dict[date, list[Attendance]], start: date, end: date) -> RuleLine:
     events: list[PointEvent] = []
     for day, rows in sorted(by_day.items()):
@@ -487,7 +508,9 @@ def score_social(fitboxer_id: str, referrals: list[Referral], start: date, end: 
         if ref.referrer_id != fitboxer_id:
             continue
         who = ref.referred_name or "un invitado"
-        converted = ref.conversion_date is not None
+        # Conversión ya ocurrida dentro del periodo calculado (las posteriores al
+        # fin de temporada no alteran la clasificación final).
+        converted = ref.conversion_date is not None and ref.conversion_date <= end
         # Si el invitado acaba convirtiendo, solo cuentan los puntos de conversión.
         if ref.booking_date and start <= ref.booking_date <= end and not converted:
             ev_b.append(PointEvent(
@@ -543,13 +566,14 @@ def score_fitboxer(
     weeks = qualifying_weeks(days_in_window, start)
     racha_2, racha_4 = score_streaks(weeks, by_day)
     rutina = score_rutina(days_in_window, by_day)
+    arranque = score_arranque(days_in_window, by_day)
     doblete = score_doblete(by_day, start, end)
     if social_pending or referrals is None:
         inv_res, inv_conv = pending_social()
     else:
         inv_res, inv_conv = score_social(fitboxer_id, referrals, start, end)
 
-    breakdown = [vuelta, racha_2, racha_4, rutina, doblete, inv_res, inv_conv]
+    breakdown = [vuelta, racha_2, racha_4, arranque, rutina, doblete, inv_res, inv_conv]
     return PersonScore(
         fitboxer_id=fitboxer_id,
         display_name=display_name,
@@ -645,15 +669,74 @@ def run_self_tests() -> None:
         Referral("fb-test", "g1", "Luis M.", date(2026, 9, 10), date(2026, 10, 1)),
         Referral("fb-test", "g2", "Eva R.", date(2026, 8, 1), None),  # booking before start
         Referral("fb-test", "g4", "Marta S.", date(2026, 9, 12), None),  # booking only, in period
-        Referral("fb-test", "g5", "Paz L.", date(2026, 9, 11), date(2026, 12, 1)),  # converts after end: no booking
+        Referral("fb-test", "g5", "Paz L.", date(2026, 9, 11), date(2026, 12, 1)),  # converts after end: booking stays
         Referral("other", "g3", "No", date(2026, 9, 10), None),
     ]
     s = run(_att(fid, date(2026, 9, 3)), refs=refs, pending=False)
     rb = next(x for x in s.breakdown if x.key == "invitacion_reserva")
     rc = next(x for x in s.breakdown if x.key == "invitacion_conversion")
-    assert rb.points == 5 and rb.count == 1 and "Marta S." in rb.events[0].reason
+    assert rb.points == 10 and rb.count == 2
+    assert {e.reason for e in rb.events} == {"I ❤️ BF: Marta S. reservó su clase", "I ❤️ BF: Paz L. reservó su clase"}
     assert rc.points == 25 and rc.count == 1 and "Luis M." in rc.events[0].reason
-    assert s.points == 5 + 25  # one training day (0 rutina) + booking (no convert) + conversion
+    # one training day (0 rutina, 2 arranque) + 2 bookings (no convert by end) + conversion
+    assert s.points == 2 + 10 + 25
+
+    # Arranque: +2 el primer día de entreno de cada semana (lunes-domingo), suma con Rutina
+    days = [date(2026, 9, 3), date(2026, 9, 4), date(2026, 9, 5), date(2026, 9, 6)]  # jue-dom
+    s = run([a for d in days for a in _att(fid, d)])
+    arr = next(x for x in s.breakdown if x.key == "arranque")
+    assert arr.points == 2 and arr.count == 1 and arr.events[0].date == date(2026, 9, 3)
+    assert arr.events[0].reason.startswith("Arranque: 1.er entreno de la semana")
+    assert s.points == 2 + 18  # arranque + rutina (5+6+7)
+    # doble clase el primer día: sigue siendo +2 una sola vez
+    s = run(_att(fid, date(2026, 9, 7), "c1", "c2"))
+    assert next(x for x in s.breakdown if x.key == "arranque").points == 2
+    # 3 semanas distintas -> 3 arranques; el domingo y el lunes siguiente son semanas distintas
+    s = run(_att(fid, date(2026, 9, 13)) + _att(fid, date(2026, 9, 14)) + _att(fid, date(2026, 9, 16)) + _att(fid, date(2026, 9, 22)))
+    arr = next(x for x in s.breakdown if x.key == "arranque")
+    assert arr.count == 3 and [e.date for e in arr.events] == [date(2026, 9, 13), date(2026, 9, 14), date(2026, 9, 22)]
+    assert [x.key for x in s.breakdown] == ["vuelta", "racha_2s", "racha_mes", "arranque", "rutina", "doblete",
+                                           "invitacion_reserva", "invitacion_conversion"]
+
+    # Temporada 1/12/2026 (martes) - 31/1/2027: nada antes ni después cuenta
+    ss, se = date(2026, 12, 1), date(2027, 1, 31)
+    pre = []
+    for d in (date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 26), date(2026, 11, 30)):
+        pre += _att(fid, d, f"pre-{d}", f"pre2-{d}")  # dobletes y semana válida antes del inicio
+    s = run(pre, s=ss, e=se)
+    assert s.points == 0 and s.training_days == 0 and s.classes == 0
+    # Lunes 30/11 + martes 1/12: la semana 1 es mar-dom; el lunes no cuenta para nada
+    s = run(_att(fid, date(2026, 11, 30)) + _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 3)), s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["arranque"].points == 2 and by["arranque"].events[0].date == date(2026, 12, 1)
+    assert by["rutina"].points == 5 and by["vuelta"].points == 0 and by["racha_2s"].points == 0
+    assert s.training_days == 2 and s.points == 7
+    # Racha: semana parcial mar 1/12-dom 6/12 es la semana 1
+    rows = _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2)) + _att(fid, date(2026, 12, 7)) + _att(fid, date(2026, 12, 9))
+    s = run(rows, s=ss, e=se)
+    r2 = next(x for x in s.breakdown if x.key == "racha_2s")
+    assert r2.points == 10 and "semana 2" in r2.events[0].reason
+    # Vuelta: el hueco se mide con el historial previo, pero la vuelta debe caer en temporada
+    s = run(_att(fid, date(2026, 11, 1)) + _att(fid, date(2026, 12, 2)), s=ss, e=se)
+    assert next(x for x in s.breakdown if x.key == "vuelta").points == 20
+    s = run(_att(fid, date(2026, 10, 1)) + _att(fid, date(2026, 11, 20)), s=ss, e=se)  # vuelta antes del inicio
+    assert s.points == 0
+    # Después del 31/1 nada cuenta
+    s = run(_att(fid, date(2027, 1, 31)) + _att(fid, date(2027, 2, 1)) + _att(fid, date(2027, 2, 2)), s=ss, e=se)
+    assert s.training_days == 1 and s.points == 2
+    # I ❤️ BF solo con fecha en temporada
+    refs = [
+        Referral("fb-test", "h1", "Ana B.", date(2026, 11, 28), None),          # reserva antes: 0
+        Referral("fb-test", "h2", "Bea C.", date(2026, 12, 5), None),           # reserva en temporada: 5
+        Referral("fb-test", "h3", "Carla D.", date(2026, 11, 20), date(2026, 12, 10)),  # conversión en temporada: 25
+        Referral("fb-test", "h4", "Dani E.", date(2027, 1, 30), date(2027, 2, 3)),     # convierte tras el fin: reserva 5
+        Referral("fb-test", "h5", "Eli F.", date(2027, 2, 1), None),            # reserva tras el fin: 0
+        Referral("fb-test", "h6", "Fer G.", date(2026, 11, 1), date(2026, 11, 25)),    # todo antes: 0
+    ]
+    s = run([], s=ss, e=se, refs=refs, pending=False)
+    by = {x.key: x for x in s.breakdown}
+    assert by["invitacion_reserva"].points == 10 and by["invitacion_conversion"].points == 25
+    assert s.points == 35
 
     # Name disambiguation
     p1 = score_fitboxer("x1", "Jennifer B.", _att("x1", date(2026, 9, 3)), start, end, social_pending=True)
@@ -1095,6 +1178,8 @@ def build_payload(
     attended_classes: int,
     social_pending: bool,
     referral_count: int,
+    season_end: Optional[date] = None,
+    status: str = "live",
 ) -> dict[str, Any]:
     top = ranked[:top_n]
     return {
@@ -1103,6 +1188,9 @@ def build_payload(
         "timezone": TZ_NAME,
         "start": start.isoformat(),
         "end": end.isoformat(),
+        "season_start": start.isoformat(),
+        "season_end": season_end.isoformat() if season_end else None,
+        "status": status,
         "generated_at": generated_at.isoformat(),
         "data_until": data_until.isoformat() if data_until else None,
         "top": top_n,
@@ -1118,6 +1206,7 @@ def build_payload(
             "racha_4_semanas": STREAK_MONTH_PTS,
             "rutina": RUTINA_PTS,
             "doblete": DOBLETE_PTS,
+            "arranque": ARRANQUE_PTS,
             "ilbf_reserva": ILBF_BOOKING_PTS,
             "ilbf_conversion": ILBF_CONVERSION_PTS,
             "mes_en_dias": RETURN_LONG_DAYS,
@@ -1148,7 +1237,9 @@ def format_madrid_now() -> datetime:
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Calcula la liga interna (solo lectura) y genera una web estática.")
     p.add_argument("--start", required=False, help="Fecha de inicio YYYY-MM-DD (obligatoria salvo --self-test)")
-    p.add_argument("--end", help="Fecha de fin inclusive YYYY-MM-DD (por defecto, hoy en Europe/Madrid)")
+    p.add_argument("--end", help="Último día que se calcula, inclusive (por defecto: el menor entre hoy y --season-end)")
+    p.add_argument("--season-end", help="Último día de la temporada YYYY-MM-DD (tras él la clasificación queda cerrada)")
+    p.add_argument("--today", help="Fecha 'hoy' simulada YYYY-MM-DD (pruebas en seco)")
     p.add_argument("--out", default=str(DEFAULT_OUT), help="Directorio de salida (por defecto ./site)")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--title", default=DEFAULT_TITLE)
@@ -1178,11 +1269,39 @@ def main(argv: Optional[list[str]] = None) -> int:
         raise SystemExit("Falta --start YYYY-MM-DD (o usa --self-test)")
 
     start = parse_iso_date(args.start, "--start")
-    end = parse_iso_date(args.end, "--end") if args.end else format_madrid_now().date()
-    if end < start:
-        raise SystemExit("--end no puede ser anterior a --start")
+    season_end = parse_iso_date(args.season_end, "--season-end") if args.season_end else None
+    if season_end and season_end < start:
+        raise SystemExit("--season-end no puede ser anterior a --start")
+    today = parse_iso_date(args.today, "--today") if args.today else format_madrid_now().date()
+    if args.end:
+        end = parse_iso_date(args.end, "--end")
+    else:
+        end = min(today, season_end) if season_end else today
+    if season_end and end > season_end:
+        end = season_end
     if args.top < 1:
         raise SystemExit("--top debe ser >= 1")
+    if today < start:
+        status = "upcoming"
+    elif season_end and today > season_end:
+        status = "finished"
+    else:
+        status = "live"
+    out_dir = Path(args.out).resolve()
+
+    if end < start:
+        # La liga aún no ha empezado: todos a cero, sin consultar base ni portal.
+        log.info("La liga empieza el %s (hoy %s): clasificación vacía", start, today)
+        payload = build_payload(
+            title=args.title, start=start, end=start, top_n=args.top, ranked=[],
+            generated_at=format_madrid_now(), data_until=None, attended_people=0,
+            attended_classes=0, social_pending=False, referral_count=0,
+            season_end=season_end, status=status,
+        )
+        download_photos([], out_dir)
+        index = render_site(payload, out_dir)
+        print(f"Web generada en {index} (liga aún no empezada: {start} .. {season_end or 'sin fin'})")
+        return 0
 
     log.info("Liga %s .. %s (Europe/Madrid), top %s", start, end, args.top)
     conn = connect_readonly()
@@ -1253,7 +1372,6 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     disambiguate_names(scores, directory.names)
     ranked = rank_scores(scores)
-    out_dir = Path(args.out).resolve()
     download_photos(ranked[: args.top], out_dir)
 
     generated_at = format_madrid_now()
@@ -1269,6 +1387,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         attended_classes=len(seen_classes),
         social_pending=social_pending,
         referral_count=len(referrals or []),
+        season_end=season_end,
+        status=status,
     )
     index = render_site(payload, out_dir)
 

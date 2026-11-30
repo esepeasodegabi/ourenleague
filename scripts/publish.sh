@@ -75,23 +75,32 @@ if [[ -z "${GITHUB_OURENLEAGUE_TOKEN:-}" ]]; then
   exit 1
 fi
 
+# Un solo publicador a la vez sobre publish_repo (lo comparte /workspace/rentabilidad/publicar.sh).
+exec 8>"${ROOT}/publish_repo.lock"
+if ! flock -w 900 8; then
+  echo "Otro proceso lleva más de 15 min publicando; aborto." >&2
+  exit 1
+fi
+
 # Leer valores de config.json sin python extra si jq no está; usamos python.
 eval "$(python3 - "$CONFIG" "$DEFAULT_START" <<'PY'
 import json, shlex, sys
 path, default_start = sys.argv[1], sys.argv[2]
-start, title, repo, out = default_start, "Liga Brooklyn Ourense", "esepeasodegabi/ourenleague", "site"
+start, title, repo, out, end = default_start, "Liga Brooklyn Ourense", "esepeasodegabi/ourenleague", "site", ""
 try:
     data = json.loads(open(path, encoding="utf-8").read())
     start = data.get("start") or start
     title = data.get("title") or title
     repo = data.get("repo") or repo
     out = data.get("out") or out
+    end = data.get("end") or end
 except FileNotFoundError:
     pass
 print("CFG_START=" + shlex.quote(str(start)))
 print("CFG_TITLE=" + shlex.quote(str(title)))
 print("CFG_REPO=" + shlex.quote(str(repo)))
 print("CFG_OUT=" + shlex.quote(str(out)))
+print("CFG_END=" + shlex.quote(str(end)))
 PY
 )"
 
@@ -107,8 +116,12 @@ if [[ ! -x "$PYTHON" ]]; then
 fi
 
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
-  echo "Generando la liga desde ${START}…"
-  "$PYTHON" "${ROOT}/liga.py" --start "$START" --out "$SITE_SRC" --title "$TITLE"
+  echo "Generando la liga desde ${START} hasta ${CFG_END:-hoy}…"
+  SEASON_ARGS=()
+  if [[ -n "${CFG_END:-}" ]]; then
+    SEASON_ARGS=(--season-end "$CFG_END")
+  fi
+  "$PYTHON" "${ROOT}/liga.py" --start "$START" "${SEASON_ARGS[@]}" --out "$SITE_SRC" --title "$TITLE"
   # Ocupación de sacos (ocupa/). Si falla, no bloquea la liga: se mantiene la versión anterior.
   echo "Generando la ocupación de sacos…"
   if ! "$PYTHON" "${ROOT}/ocupa.py" --out "${SITE_SRC}/ocupa.new"; then
@@ -171,11 +184,12 @@ fi
 # Vaciar el árbol de trabajo dejando .git, scripts/ y ocupa/, y copiar la salida estática.
 # scripts/ versiona el extractor y la liga; no debe borrarse al regenerar la web.
 # ocupa/ solo se sustituye si hay una versión nueva generada.
+# rentabilidad/ (página cifrada) la publica /workspace/rentabilidad/publicar.sh; aquí solo se conserva.
 if [[ -e "${PUBLISH_DIR}/scripts" && ! -d "${PUBLISH_DIR}/scripts" ]]; then
   echo "scripts existe pero no es un directorio. Abortando." >&2
   exit 1
 fi
-find "$PUBLISH_DIR" -mindepth 1 -maxdepth 1 ! -name .git ! -name scripts ! -name ocupa -exec rm -rf {} +
+find "$PUBLISH_DIR" -mindepth 1 -maxdepth 1 ! -name .git ! -name scripts ! -name ocupa ! -name rentabilidad -exec rm -rf {} +
 if [[ -f "${SITE_SRC}/ocupa/index.html" && -f "${SITE_SRC}/ocupa/data.json" ]]; then
   rm -rf "${PUBLISH_DIR}/ocupa"
   mkdir -p "${PUBLISH_DIR}/ocupa"
@@ -221,7 +235,7 @@ python3 - "$PUBLISH_DIR" <<'PY'
 import sys
 from pathlib import Path
 root = Path(sys.argv[1])
-allowed = {".git", "index.html", "data.json", "img", ".nojekyll", "scripts", "ocupa"}
+allowed = {".git", "index.html", "data.json", "img", ".nojekyll", "scripts", "ocupa", "rentabilidad"}
 extra = sorted(p.name for p in root.iterdir() if p.name not in allowed)
 if extra:
     print("El directorio de publicación tiene archivos de más: " + ", ".join(extra), file=sys.stderr)
@@ -241,7 +255,14 @@ if ocupa.exists():
     if extra:
         print("ocupa/ tiene archivos de más: " + ", ".join(extra), file=sys.stderr)
         sys.exit(1)
-print("Contenido a publicar: index.html, data.json, img/, ocupa/, .nojekyll (se conserva scripts/)")
+rent = root / "rentabilidad"
+if rent.exists():
+    extra = sorted(p.name for p in rent.iterdir() if p.name != "index.html")
+    page = rent / "index.html"
+    if extra or not page.is_file() or "staticrypt" not in page.read_text(encoding="utf-8", errors="ignore"):
+        print("rentabilidad/ debe contener solo index.html cifrado. Abortando.", file=sys.stderr)
+        sys.exit(1)
+print("Contenido a publicar: index.html, data.json, img/, ocupa/, .nojekyll (se conservan scripts/ y rentabilidad/)")
 PY
 
 # Guardia: el email del portal no puede aparecer en nada de lo que se publica

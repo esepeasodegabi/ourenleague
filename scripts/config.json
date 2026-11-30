@@ -1,6 +1,7 @@
 {
-  "start": "2026-11-09",
+  "start": "2026-12-01",
   "title": "Auren League",
   "repo": "esepeasodegabi/ourenleague",
-  "out": "site"
+  "out": "site",
+  "end": "2027-01-31"
 }

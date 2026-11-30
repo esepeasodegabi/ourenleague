@@ -85,7 +85,7 @@ def save_state(data: dict[str, Any]) -> None:
 
 
 def league_start() -> str:
-    default = "2026-11-09"
+    default = "2026-12-01"
     cfg_path = LIGA_DIR / "config.json"
     try:
         data = json.loads(cfg_path.read_text(encoding="utf-8"))
