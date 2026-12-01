@@ -4,6 +4,12 @@
 Intended to be invoked about every 15 minutes by a scheduler. Portal access
 is read-only. The league script is never asked to write to the database.
 Secrets stay in the environment and are never printed or written to the log.
+
+The portal allows one session per user, so this tick does NOT log in to find
+out which classes are due: it reads today's classes from Supabase (h4c.classes,
+read-only), falls back to the weekly template (h4c.schedule_slots) and only as
+a last resort asks the portal. The portal is only touched when a class is
+actually due (extract.py --recent logs in once for that).
 """
 from __future__ import annotations
 
@@ -31,6 +37,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from extract import (  # noqa: E402
     DEFAULT_EMAIL,
+    connect_postgres,
     Q_CLASSES_FINISHED,
     Q_CLASSES_UPCOMING,
     Q_SCHEDULE,
@@ -143,6 +150,104 @@ def fetch_day_classes(client: H4CClient, day: date) -> list[dict[str, Any]]:
     return sorted(by_id.values(), key=lambda r: (r["starts_at"], r["id"]))
 
 
+def _db_query(sql: str, params: tuple) -> list[tuple]:
+    """Read-only query on Supabase (transaction pooler, no prepared statements)."""
+    conn = connect_postgres()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SET TRANSACTION READ ONLY")
+            cur.execute(sql, params)
+            return list(cur.fetchall())
+    finally:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def _minute_key(dt: datetime) -> str:
+    return dt.astimezone(MADRID).strftime("%Y-%m-%dT%H:%M")
+
+
+def fetch_day_classes_db(day: date) -> list[dict[str, Any]]:
+    """Today's classes from h4c.classes. The portal keeps an upcoming row and,
+    once the class ends, a finished row with another id for the same start, so
+    rows are merged by start time (finished id preferred)."""
+    lo = datetime(day.year, day.month, day.day, tzinfo=MADRID)
+    hi = lo + timedelta(days=1)
+    rows = _db_query(
+        """
+        SELECT id, starts_at, coalesce(is_finished, false), coalesce(is_cancelled, false),
+               reserved_count, coalesce(trainer_name, '')
+          FROM h4c.classes
+         WHERE starts_at >= %s AND starts_at < %s
+         ORDER BY starts_at, id
+        """,
+        (lo, hi),
+    )
+    by_start: dict[str, dict[str, Any]] = {}
+    for cid, starts, fin, off, rsv, trainer in rows:
+        if starts is None:
+            continue
+        starts = starts.astimezone(MADRID)
+        key = _minute_key(starts)
+        rec = by_start.get(key)
+        if rec is None:
+            by_start[key] = {
+                "id": str(cid),
+                "starts_at": starts,
+                "start_hm": starts.strftime("%H:%M"),
+                "is_finished": bool(fin),
+                "is_cancelled": bool(off),
+                "reserved": rsv,
+                "trainer": trainer,
+                "ids": {str(cid)},
+            }
+            continue
+        rec["ids"].add(str(cid))
+        # Cancelled only if every row for that start says so.
+        rec["is_cancelled"] = rec["is_cancelled"] and bool(off)
+        if fin and not rec["is_finished"]:
+            rec.update({"id": str(cid), "is_finished": True})
+        if rsv is not None and (rec["reserved"] is None or rsv > rec["reserved"]):
+            rec["reserved"] = rsv
+    return sorted(by_start.values(), key=lambda r: (r["starts_at"], r["id"]))
+
+
+def fetch_day_slots_db(day: date) -> list[dict[str, Any]]:
+    """Weekly template for that weekday (1=Monday … 7=Sunday), as dated classes."""
+    rows = _db_query(
+        """
+        SELECT DISTINCT hour
+          FROM h4c.schedule_slots
+         WHERE day_of_week = %s AND coalesce(is_removed, false) = false AND hour IS NOT NULL
+        """,
+        (day.isoweekday(),),
+    )
+    out = []
+    for (hour,) in rows:
+        try:
+            hh, mm = str(hour).strip().split(":")[:2]
+            starts = datetime(day.year, day.month, day.day, int(hh), int(mm), tzinfo=MADRID)
+        except (ValueError, TypeError):
+            continue
+        out.append({
+            "id": f"slot:{_minute_key(starts)}",
+            "starts_at": starts,
+            "start_hm": starts.strftime("%H:%M"),
+            "is_finished": False,
+            "is_cancelled": False,
+            "reserved": None,
+            "trainer": "",
+            "ids": set(),
+        })
+    return sorted(out, key=lambda r: r["starts_at"])
+
+
 def fetch_schedule(client: H4CClient) -> list[dict[str, Any]]:
     data = client.graphql(Q_SCHEDULE, {"addRemoved": False}) or {}
     rows: list[dict[str, Any]] = []
@@ -186,13 +291,25 @@ def due_classes(
     force: bool,
 ) -> list[dict[str, Any]]:
     done = state.get("classes") or {}
+    # A class counts as done by id (any of its ids) or by start time, so the
+    # upcoming/finished id switch or a template slot never re-publishes it.
+    done_starts: set[str] = set()
+    for entry in done.values():
+        if isinstance(entry, dict):
+            dt = parse_dt(entry.get("starts_at"))
+            if dt is not None:
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=MADRID)
+                done_starts.add(_minute_key(dt))
     due = []
     for rec in classes:
         if rec["is_cancelled"]:
             continue
         if rec["starts_at"] + timedelta(minutes=60) > now:
             continue
-        if rec["id"] in done and not force:
+        ids = set(rec.get("ids") or ()) | {rec["id"]}
+        already = bool(ids & set(done)) or _minute_key(rec["starts_at"]) in done_starts
+        if already and not force:
             continue
         due.append(rec)
     return due
@@ -252,6 +369,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     )
     p.add_argument("--from-date", dest="from_date", default=None, help="Force recent extract start (default: since last successful run)")
     p.add_argument("--to-date", dest="to_date", default=None, help="Force recent extract end (default: today+1)")
+    p.add_argument("--db-only", dest="db_only", action="store_true", help="Never fall back to the portal to list classes")
     return p.parse_args(argv)
 
 
@@ -275,11 +393,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         now = resolve_now(args)
         day = date.fromisoformat(args.date) if args.date else now.date()
-        client = H4CClient(email=os.environ.get("H4C_EMAIL", DEFAULT_EMAIL), lang="es")
-        client.login()
-        log(f"Portal login ok for tick day={day} now={now.isoformat()}")
-
         if args.schedule:
+            client = H4CClient(email=os.environ.get("H4C_EMAIL", DEFAULT_EMAIL), lang="es")
+            client.login()
+            log(f"Portal login ok for --schedule day={day}")
             slots = fetch_schedule(client)
             lines = ["SCHEDULE"]
             for _day, name, earliest, latest, n in weekday_bounds(slots):
@@ -287,17 +404,44 @@ def main(argv: Optional[list[str]] = None) -> int:
             emit(" | ".join(lines))
             return 0
 
-        classes = fetch_day_classes(client, day)
+        # 1) h4c.classes (no portal), 2) h4c.schedule_slots template, 3) portal.
+        classes: list[dict[str, Any]] = []
+        source = ""
+        try:
+            classes = fetch_day_classes_db(day)
+            source = "db:classes"
+        except Exception as exc:
+            log(f"DB classes lookup failed ({type(exc).__name__}); trying schedule template")
+        if not classes:
+            try:
+                classes = fetch_day_slots_db(day)
+                source = "db:schedule_slots"
+            except Exception as exc:
+                log(f"DB schedule lookup failed ({type(exc).__name__}); falling back to portal")
+                classes = []
+        state = load_state()
+        if not classes and not args.db_only:
+            # Last resort, at most once per club day (each login kicks the
+            # owner out of the web, so never repeat it every 15 minutes).
+            if state.get("portal_lookup_day") == day.isoformat():
+                log(f"DB had no classes for {day}; portal already checked today, not logging in again")
+            else:
+                state["portal_lookup_day"] = day.isoformat()
+                save_state(state)
+                client = H4CClient(email=os.environ.get("H4C_EMAIL", DEFAULT_EMAIL), lang="es")
+                client.login()
+                log(f"Portal login ok for tick day={day} now={now.isoformat()} (DB had no classes)")
+                classes = fetch_day_classes(client, day)
+                source = "portal"
         times = format_times(classes) or "(ninguna)"
         log(
-            "Day classes: "
-            + ", ".join(
+            f"Day classes [{source or 'none'}] day={day} now={now.isoformat(timespec='seconds')}: "
+            + (", ".join(
                 f"{c['start_hm']} id={c['id'][-6:]} fin={int(c['is_finished'])} off={int(c['is_cancelled'])} rsv={c['reserved']}"
                 for c in classes
             )
-            or "(none)"
+            or "(none)")
         )
-        state = load_state()
         due = due_classes(classes, now=now, state=state, force=args.force)
 
         if args.dry_run:

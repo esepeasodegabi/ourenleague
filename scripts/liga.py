@@ -38,6 +38,10 @@ TZ_NAME = "Europe/Madrid"
 IMG_BASE = "https://www.brooklynfitzone.com/resources/images/"
 DEFAULT_AVATAR = "man_ico.png"
 PHOTO_SIZE = 160
+# Caché privada (nunca se publica ni va a git): /workspace/liga/state/, modo 600.
+STATE_DIR = HERE / "state"
+REFERRAL_CACHE = STATE_DIR / "ilbf_referrals.json"
+PHOTO_MANIFEST = STATE_DIR / "photos.json"
 H4C_EMAIL = os.environ.get("H4C_EMAIL", "")
 
 RETURN_SHORT_DAYS = 14
@@ -1005,11 +1009,87 @@ def _portal_client():
     return H4CClient, H4CError
 
 
-def load_referrals_from_portal(directory: Directory, date_facts: Callable[[list[str]], dict[str, dict[str, Optional[date]]]]) -> Optional[list[Referral]]:
-    """Read-only GraphQL fitboxer.referreds (the I 💛 BF screen). None if portal unavailable."""
-    if not os.environ.get("H4C_PASSWORD"):
-        log.warning("H4C_PASSWORD no está definida; I ❤️ BF se queda pendiente")
+def madrid_today() -> date:
+    return datetime.now(MADRID).date()
+
+
+def _write_private_json(path: Path, data: Any) -> None:
+    """Atomic write with mode 600 inside a 700 directory. Never published."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o700)
+    except OSError:
+        pass
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+    os.chmod(tmp, 0o600)
+    tmp.replace(path)
+
+
+def _read_private_json(path: Path) -> Optional[dict[str, Any]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return None
+    return data if isinstance(data, dict) else None
+
+
+def load_referral_cache() -> Optional[dict[str, Any]]:
+    data = _read_private_json(REFERRAL_CACHE)
+    if not data or not isinstance(data.get("raw"), list) or not data.get("day"):
+        return None
+    return data
+
+
+def get_raw_referrals(directory: Directory, *, force_refresh: bool = False) -> tuple[Optional[list[dict[str, Any]]], str]:
+    """I ❤️ BF raw relations, from the private daily cache when it is from
+    today (Europe/Madrid); otherwise one portal fetch per calendar day.
+    On portal failure, falls back to the most recent cache. Returns (raw, source)."""
+    today = madrid_today().isoformat()
+    cache = load_referral_cache()
+    if cache and cache.get("day") == today and not force_refresh:
+        log.info(
+            "I ❤️ BF: caché de hoy (%s, %s relaciones en bruto); 0 peticiones al portal, sin login",
+            cache.get("fetched_at"), len(cache["raw"]),
+        )
+        return cache["raw"], "cache"
+    raw, errors, batches = fetch_raw_referrals_from_portal(directory)
+    if raw is not None and not (batches and errors >= batches and not raw):
+        _write_private_json(REFERRAL_CACHE, {
+            "day": today,
+            "fetched_at": datetime.now(MADRID).isoformat(timespec="seconds"),
+            "profiles": len(directory.profiles),
+            "errors": errors,
+            "raw": raw,
+        })
+        log.info("I ❤️ BF: caché guardada en %s (día %s)", REFERRAL_CACHE, today)
+        return raw, "portal"
+    if cache:
+        log.warning(
+            "I ❤️ BF: el portal falló; uso la última caché (%s, %s relaciones en bruto)",
+            cache.get("fetched_at"), len(cache["raw"]),
+        )
+        return cache["raw"], "stale-cache"
+    log.warning("I ❤️ BF: el portal falló y no hay caché; queda pendiente")
+    return None, "none"
+
+
+def load_referrals_from_portal(directory: Directory, date_facts: Callable[[list[str]], dict[str, dict[str, Optional[date]]]], *, force_refresh: bool = False) -> Optional[list[Referral]]:
+    """I ❤️ BF referrals (cached daily). None if neither portal nor cache is available."""
+    raw_refs, _source = get_raw_referrals(directory, force_refresh=force_refresh)
+    if raw_refs is None:
+        return None
+    return build_referrals(raw_refs, directory, date_facts)
+
+
+def fetch_raw_referrals_from_portal(directory: Directory) -> tuple[Optional[list[dict[str, Any]]], int, int]:
+    """Read-only GraphQL fitboxer.referreds (the I 💛 BF screen).
+    Returns (raw relations or None if no login, errors, batches)."""
+    if not os.environ.get("H4C_PASSWORD"):
+        log.warning("H4C_PASSWORD no está definida; no puedo consultar I ❤️ BF en el portal")
+        return None, 0, 0
     H4CClient, H4CError = _portal_client()
     try:
         client = H4CClient(email=H4C_EMAIL)
@@ -1017,19 +1097,23 @@ def load_referrals_from_portal(directory: Directory, date_facts: Callable[[list[
         log.info("Portal: sesión de solo lectura iniciada (rol %s)", (info.get("current_role") or {}).get("role"))
     except Exception as exc:
         log.warning("No pude entrar al portal para I ❤️ BF: %s", _redact(str(exc)))
-        return None
+        return None, 0, 0
 
     items = [(fid, pid or fid) for fid, pid in directory.profiles.items()]
     batch_size = 12
     raw_refs: list[dict[str, Any]] = []
     errors = 0
+    requests = 0
+    batches = 0
     for start in range(0, len(items), batch_size):
+        batches += 1
         chunk = items[start:start + batch_size]
         variables = {f"id{i}": ident for i, (_fid, ident) in enumerate(chunk)}
         var_decl = ", ".join(f"$id{i}: String" for i in range(len(chunk)))
         body = "\n".join(ILBF_ONE.format(i=i) for i in range(len(chunk)))
         query = ILBF_QUERY_HEADER.format(vars=var_decl, body=body)
         try:
+            requests += 1
             data = client.graphql(query, variables)
         except Exception as exc:
             errors += 1
@@ -1038,6 +1122,7 @@ def load_referrals_from_portal(directory: Directory, date_facts: Callable[[list[
             # retry one by one
             for _fid, ident in chunk:
                 try:
+                    requests += 1
                     one = client.graphql(
                         "query($id: String){ fitboxer(profileId: $id){ id referredCount referreds { fitboxerId name clt_tip statusTime clubId } } }",
                         {"id": ident},
@@ -1058,7 +1143,11 @@ def load_referrals_from_portal(directory: Directory, date_facts: Callable[[list[
         time.sleep(0.08)
 
     log.info("I ❤️ BF: %s invitaciones en bruto, errores de lote/unidad=%s", len(raw_refs), errors)
+    log.info("Portal: %s peticiones GraphQL, %s login(s)", requests, client.session_info().get("login_count"))
+    return raw_refs, errors, batches
 
+
+def build_referrals(raw_refs: list[dict[str, Any]], directory: Directory, date_facts: Callable[[list[str]], dict[str, dict[str, Optional[date]]]]) -> list[Referral]:
     referred_ids = []
     for r in raw_refs:
         rid = r.get("fitboxerId") or r.get("id")
@@ -1129,7 +1218,10 @@ def download_photos(scores: list[PersonScore], out_dir: Path) -> None:
 
     img_dir = out_dir / "img"
     img_dir.mkdir(parents=True, exist_ok=True)
-    ok = skip = fail = 0
+    today = madrid_today().isoformat()
+    manifest = _read_private_json(PHOTO_MANIFEST) or {}
+    new_manifest: dict[str, Any] = {}
+    ok = skip = fail = reused = 0
     for s in scores:
         if not _is_real_avatar(s.avatar_path):
             skip += 1
@@ -1137,6 +1229,12 @@ def download_photos(scores: list[PersonScore], out_dir: Path) -> None:
             continue
         dest = img_dir / f"{s.public_key}.jpg"
         url = IMG_BASE + s.avatar_path  # type: ignore[operator]
+        prev = manifest.get(s.public_key) if isinstance(manifest.get(s.public_key), dict) else None
+        if prev and prev.get("day") == today and prev.get("avatar") == s.avatar_path and dest.is_file():
+            s.photo = f"img/{s.public_key}.jpg"
+            new_manifest[s.public_key] = prev
+            reused += 1
+            continue
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "liga-ourense/1 (read-only)"})
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -1146,6 +1244,7 @@ def download_photos(scores: list[PersonScore], out_dir: Path) -> None:
             im.thumbnail((PHOTO_SIZE, PHOTO_SIZE))
             im.save(dest, "JPEG", quality=85, optimize=True)
             s.photo = f"img/{s.public_key}.jpg"
+            new_manifest[s.public_key] = {"avatar": s.avatar_path, "day": today}
             ok += 1
         except Exception as exc:
             fail += 1
@@ -1159,7 +1258,11 @@ def download_photos(scores: list[PersonScore], out_dir: Path) -> None:
             removed += 1
     if removed:
         log.info("Fotos antiguas eliminadas de site/img: %s", removed)
-    log.info("Fotos: %s guardadas, %s sin foto de perfil, %s errores", ok, skip, fail)
+    try:
+        _write_private_json(PHOTO_MANIFEST, new_manifest)
+    except OSError as exc:
+        log.warning("No pude guardar el manifiesto de fotos: %s", type(exc).__name__)
+    log.info("Fotos: %s descargadas, %s reutilizadas de hoy, %s sin foto de perfil, %s errores", ok, reused, skip, fail)
 
 
 # ---------------------------------------------------------------------------
@@ -1245,6 +1348,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument("--title", default=DEFAULT_TITLE)
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--skip-portal", action="store_true", help="No consulta el portal; I ❤️ BF queda pendiente")
+    p.add_argument("--refresh-referrals", action="store_true", help="Ignora la caché diaria de I ❤️ BF y consulta el portal")
     p.add_argument("-v", "--verbose", action="store_true")
     return p.parse_args(argv)
 
@@ -1335,7 +1439,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                     c.close()
                 except Exception:
                     pass
-        referrals = load_referrals_from_portal(directory, _facts)
+        referrals = load_referrals_from_portal(directory, _facts, force_refresh=args.refresh_referrals)
         social_pending = referrals is None
 
     by_person: dict[str, list[Attendance]] = defaultdict(list)
