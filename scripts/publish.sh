@@ -181,7 +181,7 @@ else
   git -C "$PUBLISH_DIR" checkout -B main
 fi
 
-# Vaciar el árbol de trabajo dejando .git, scripts/ y ocupa/, y copiar la salida estática.
+# Vaciar el árbol de trabajo dejando .git, scripts/, ocupa/ y liga-tv/, y copiar la salida estática.
 # scripts/ versiona el extractor y la liga; no debe borrarse al regenerar la web.
 # ocupa/ solo se sustituye si hay una versión nueva generada.
 # rentabilidad/ (página cifrada) la publica /workspace/rentabilidad/publicar.sh; aquí solo se conserva.
@@ -189,11 +189,19 @@ if [[ -e "${PUBLISH_DIR}/scripts" && ! -d "${PUBLISH_DIR}/scripts" ]]; then
   echo "scripts existe pero no es un directorio. Abortando." >&2
   exit 1
 fi
-find "$PUBLISH_DIR" -mindepth 1 -maxdepth 1 ! -name .git ! -name scripts ! -name ocupa ! -name rentabilidad -exec rm -rf {} +
+find "$PUBLISH_DIR" -mindepth 1 -maxdepth 1 ! -name .git ! -name scripts ! -name ocupa ! -name liga-tv ! -name rentabilidad -exec rm -rf {} +
 if [[ -f "${SITE_SRC}/ocupa/index.html" && -f "${SITE_SRC}/ocupa/data.json" ]]; then
   rm -rf "${PUBLISH_DIR}/ocupa"
   mkdir -p "${PUBLISH_DIR}/ocupa"
   cp "${SITE_SRC}/ocupa/index.html" "${SITE_SRC}/ocupa/data.json" "${PUBLISH_DIR}/ocupa/"
+fi
+if [[ -f "${SITE_SRC}/liga-tv/index.html" ]]; then
+  rm -rf "${PUBLISH_DIR}/liga-tv"
+  mkdir -p "${PUBLISH_DIR}/liga-tv"
+  cp "${SITE_SRC}/liga-tv/index.html" "${PUBLISH_DIR}/liga-tv/"
+else
+  echo "Falta site/liga-tv/index.html." >&2
+  exit 1
 fi
 cp "${SITE_SRC}/index.html" "$PUBLISH_DIR/index.html"
 cp "${SITE_SRC}/data.json" "$PUBLISH_DIR/data.json"
@@ -235,7 +243,7 @@ python3 - "$PUBLISH_DIR" <<'PY'
 import sys
 from pathlib import Path
 root = Path(sys.argv[1])
-allowed = {".git", "index.html", "data.json", "img", ".nojekyll", "scripts", "ocupa", "rentabilidad"}
+allowed = {".git", "index.html", "data.json", "img", ".nojekyll", "scripts", "ocupa", "liga-tv", "rentabilidad"}
 extra = sorted(p.name for p in root.iterdir() if p.name not in allowed)
 if extra:
     print("El directorio de publicación tiene archivos de más: " + ", ".join(extra), file=sys.stderr)
@@ -255,6 +263,14 @@ if ocupa.exists():
     if extra:
         print("ocupa/ tiene archivos de más: " + ", ".join(extra), file=sys.stderr)
         sys.exit(1)
+liga_tv = root / "liga-tv"
+if not liga_tv.is_dir() or not (liga_tv / "index.html").is_file():
+    print("Falta liga-tv/index.html en el directorio de publicación.", file=sys.stderr)
+    sys.exit(1)
+extra = sorted(p.name for p in liga_tv.iterdir() if p.name != "index.html")
+if extra:
+    print("liga-tv/ tiene archivos de más: " + ", ".join(extra), file=sys.stderr)
+    sys.exit(1)
 rent = root / "rentabilidad"
 if rent.exists():
     extra = sorted(p.name for p in rent.iterdir() if p.name != "index.html")
@@ -262,7 +278,7 @@ if rent.exists():
     if extra or not page.is_file() or "staticrypt" not in page.read_text(encoding="utf-8", errors="ignore"):
         print("rentabilidad/ debe contener solo index.html cifrado. Abortando.", file=sys.stderr)
         sys.exit(1)
-print("Contenido a publicar: index.html, data.json, img/, ocupa/, .nojekyll (se conservan scripts/ y rentabilidad/)")
+print("Contenido a publicar: index.html, data.json, img/, ocupa/, liga-tv/, .nojekyll (se conservan scripts/ y rentabilidad/)")
 PY
 
 # Guardia: el email del portal no puede aparecer en nada de lo que se publica

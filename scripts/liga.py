@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import logging
 import os
 import sys
@@ -1318,6 +1319,100 @@ def build_payload(
     }
 
 
+def _html_inner(html: str, tag: str, *, attr: str, value: str, include_wrapper: bool = False) -> str:
+    """Return the inner (or outer) HTML of the first matching tag in a template."""
+    pat = (
+        "<" + re.escape(tag) + r"\b[^>]*"
+        + re.escape(attr) + r"=(['\"])"
+        + re.escape(value) + r"\1[^>]*>"
+    )
+    open_re = re.compile(pat, re.I)
+    m = open_re.search(html)
+    if not m:
+        raise FileNotFoundError(f"En la plantilla no aparece <{tag} {attr}={value}>")
+    start_inner = m.end()
+    depth = 1
+    finder = re.compile(r"</?" + re.escape(tag) + r"\b[^>]*>", re.I)
+    for mm in finder.finditer(html, start_inner):
+        token = mm.group(0)
+        if token.lower().startswith("</"):
+            depth -= 1
+            if depth == 0:
+                inner = html[start_inner:mm.start()].strip()
+                return html[m.start():mm.end()] if include_wrapper else inner
+        elif not token.endswith("/>"):
+            depth += 1
+    raise FileNotFoundError(f"No se cerró <{tag} {attr}={value}> en la plantilla")
+
+
+def prizes_and_rules_from_main_template() -> tuple[str, str]:
+    """Keep TV prize and rule texts in sync with template.html."""
+    path = HERE / "template.html"
+    if not path.is_file():
+        raise FileNotFoundError(f"Falta la plantilla {path}")
+    html = path.read_text(encoding="utf-8")
+    prizes = _html_inner(html, "div", attr="class", value="prize-grid", include_wrapper=True)
+    rules = _html_inner(html, "div", attr="id", value="rules", include_wrapper=False)
+    return prizes, rules
+
+
+def _tv_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Public subset for the TV page: no per-class breakdown (trainer names, etc.)."""
+    slim_people = []
+    for person in payload.get("rankings") or []:
+        if not isinstance(person, dict):
+            continue
+        photo = person.get("photo")
+        if isinstance(photo, str) and photo.startswith("img/"):
+            photo = "../" + photo
+        elif not photo:
+            photo = None
+        slim_people.append({
+            "rank": person.get("rank"),
+            "name": person.get("name"),
+            "initials": person.get("initials"),
+            "photo": photo,
+            "points": person.get("points"),
+        })
+    return {
+        "title": payload.get("title"),
+        "club": payload.get("club"),
+        "timezone": payload.get("timezone"),
+        "start": payload.get("start"),
+        "end": payload.get("end"),
+        "season_start": payload.get("season_start"),
+        "season_end": payload.get("season_end"),
+        "status": payload.get("status"),
+        "generated_at": payload.get("generated_at"),
+        "rankings": slim_people,
+    }
+
+
+def render_tv_site(payload: dict[str, Any], out_dir: Path) -> Path:
+    """Full-screen 3-slide TV page at out_dir/liga-tv/index.html. Self-contained."""
+    tv_dir = out_dir / "liga-tv"
+    tv_dir.mkdir(parents=True, exist_ok=True)
+    template_path = HERE / "tv_template.html"
+    if not template_path.is_file():
+        raise FileNotFoundError(f"Falta la plantilla {template_path}")
+    font_css = ""
+    font_path = HERE / "tv_fonts.css"
+    if font_path.is_file():
+        font_css = font_path.read_text(encoding="utf-8")
+    prizes, rules = prizes_and_rules_from_main_template()
+    data_json = json.dumps(_tv_payload(payload), ensure_ascii=False, separators=(",", ":"))
+    html = template_path.read_text(encoding="utf-8")
+    html = html.replace("__FONT_CSS__", font_css)
+    html = html.replace("__PRIZES_HTML__", prizes)
+    html = html.replace("__RULES_HTML__", rules)
+    html = html.replace("__LIGA_DATA_JSON__", data_json)
+    html = html.replace("__LIGA_TITLE__", str(payload.get("title") or "Auren League"))
+    out = tv_dir / "index.html"
+    out.write_text(html, encoding="utf-8")
+    log.info("Página de TV generada en %s (%s en el top)", out, len((payload.get("rankings") or [])))
+    return out
+
+
 def render_site(payload: dict[str, Any], out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     data_json = json.dumps(payload, ensure_ascii=False, indent=2)
@@ -1330,6 +1425,7 @@ def render_site(payload: dict[str, Any], out_dir: Path) -> Path:
     html = html.replace("__LIGA_TITLE__", payload["title"])
     out = out_dir / "index.html"
     out.write_text(html, encoding="utf-8")
+    render_tv_site(payload, out_dir)
     return out
 
 

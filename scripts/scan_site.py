@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 ALLOWED_FILES = {"index.html", "data.json", ".nojekyll"}
-ALLOWED_DIRS = {".git", "img", "scripts", "ocupa", "rentabilidad"}
+ALLOWED_DIRS = {".git", "img", "scripts", "ocupa", "liga-tv", "rentabilidad"}
 OCUPA_FILES = {"index.html", "data.json"}
+LIGA_TV_FILES = {"index.html"}
 OCUPA_KEYS = {"generated_at", "timezone", "first", "last", "cancelled_excluded", "cols", "classes"}
 PHOTO_NAME = re.compile(r"^[0-9a-f]{16,64}\.(?:jpg|jpeg|png|webp)$", re.I)
 EMAIL = re.compile(r"(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b")
@@ -39,7 +40,7 @@ DISPLAY_NAME = re.compile(
 
 
 def iter_text_files(root: Path):
-    for name in ("index.html", "data.json", "ocupa/index.html", "ocupa/data.json"):
+    for name in ("index.html", "data.json", "ocupa/index.html", "ocupa/data.json", "liga-tv/index.html"):
         path = root / name
         if path.is_file():
             yield path, path.read_text(encoding="utf-8")
@@ -71,6 +72,14 @@ def scan(root: Path) -> list[str]:
         extra = [p.name for p in ocupa.iterdir() if p.name not in OCUPA_FILES]
         if extra:
             issues.append("ocupa/ con archivos no permitidos: " + ", ".join(sorted(extra)))
+
+    liga_tv = root / "liga-tv"
+    if liga_tv.is_dir():
+        extra = [p.name for p in liga_tv.iterdir() if p.name not in LIGA_TV_FILES]
+        if extra:
+            issues.append("liga-tv/ con archivos no permitidos: " + ", ".join(sorted(extra)))
+        if not (liga_tv / "index.html").is_file():
+            issues.append("liga-tv/ sin index.html")
         odata = ocupa / "data.json"
         if odata.is_file():
             try:
