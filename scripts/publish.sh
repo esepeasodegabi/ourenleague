@@ -86,7 +86,7 @@ fi
 eval "$(python3 - "$CONFIG" "$DEFAULT_START" <<'PY'
 import json, shlex, sys
 path, default_start = sys.argv[1], sys.argv[2]
-start, title, repo, out, end = default_start, "Liga Brooklyn Ourense", "esepeasodegabi/ourenleague", "site", ""
+start, title, repo, out, end, lookback = default_start, "Liga Brooklyn Ourense", "esepeasodegabi/ourenleague", "site", "", "2"
 try:
     data = json.loads(open(path, encoding="utf-8").read())
     start = data.get("start") or start
@@ -94,6 +94,8 @@ try:
     repo = data.get("repo") or repo
     out = data.get("out") or out
     end = data.get("end") or end
+    if data.get("streak_lookback_months") is not None:
+        lookback = data.get("streak_lookback_months")
 except FileNotFoundError:
     pass
 print("CFG_START=" + shlex.quote(str(start)))
@@ -101,6 +103,7 @@ print("CFG_TITLE=" + shlex.quote(str(title)))
 print("CFG_REPO=" + shlex.quote(str(repo)))
 print("CFG_OUT=" + shlex.quote(str(out)))
 print("CFG_END=" + shlex.quote(str(end)))
+print("CFG_STREAK_LOOKBACK=" + shlex.quote(str(lookback)))
 PY
 )"
 
@@ -120,6 +123,9 @@ if [[ "$SKIP_BUILD" -eq 0 ]]; then
   SEASON_ARGS=()
   if [[ -n "${CFG_END:-}" ]]; then
     SEASON_ARGS=(--season-end "$CFG_END")
+  fi
+  if [[ -n "${CFG_STREAK_LOOKBACK:-}" ]]; then
+    SEASON_ARGS+=(--streak-lookback-months "$CFG_STREAK_LOOKBACK")
   fi
   "$PYTHON" "${ROOT}/liga.py" --start "$START" "${SEASON_ARGS[@]}" --out "$SITE_SRC" --title "$TITLE"
   # Ocupación de sacos (ocupa/). Si falla, no bloquea la liga: se mantiene la versión anterior.

@@ -3,5 +3,6 @@
   "title": "Auren League",
   "repo": "esepeasodegabi/ourenleague",
   "out": "site",
-  "end": "2027-01-31"
+  "end": "2027-01-31",
+  "streak_lookback_months": 2
 }

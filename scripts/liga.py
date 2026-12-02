@@ -11,6 +11,7 @@ solo SELECT / GraphQL de lectura, transacción READ ONLY, ROLLBACK al terminar.
 from __future__ import annotations
 
 import argparse
+import calendar
 import hashlib
 import io
 import json
@@ -51,6 +52,9 @@ RETURN_SHORT_PTS = 14
 RETURN_LONG_PTS = 20
 STREAK_PAIR_PTS = 10
 STREAK_MONTH_PTS = 14
+# Qualifying weeks from this many calendar months before the league start
+# also lengthen a Racha run (config.json: streak_lookback_months).
+DEFAULT_STREAK_LOOKBACK_MONTHS = 2
 RUTINA_PTS = {2: 5, 3: 6, 4: 7, 5: 8, 6: 9, 7: 10}
 DOBLETE_PTS = 2
 ARRANQUE_PTS = 2
@@ -187,6 +191,21 @@ def public_key(fitboxer_id: str) -> str:
 
 def week_monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
+
+
+def add_calendar_months(d: date, months: int) -> date:
+    """Shift a date by whole calendar months, clamping the day if needed."""
+    year = d.year + (d.month - 1 + months) // 12
+    month = (d.month - 1 + months) % 12 + 1
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(d.day, last))
+
+
+def streak_lookback_date(start: date, months: int) -> date:
+    """First calendar date of the Racha lookback (start minus N months)."""
+    if months <= 0:
+        return start
+    return add_calendar_months(start, -months)
 
 
 def fmt_day(d: date) -> str:
@@ -368,8 +387,22 @@ def score_returns(days_before: list[date], days_in_window: list[date], by_day: d
     )
 
 
-def score_streaks(qualifying: list[tuple[date, date]], by_day: dict[date, list[Attendance]]) -> tuple[RuleLine, RuleLine]:
-    """qualifying: (week_monday, second_training_day)."""
+def score_streaks(
+    qualifying: list[tuple[date, date]],
+    by_day: dict[date, list[Attendance]],
+    start: date,
+    end: date,
+) -> tuple[RuleLine, RuleLine]:
+    """qualifying: (week_monday, second_training_day).
+
+    A run may start in the lookback and continue into the season. +10 is
+    awarded at every even run length and +14 at every multiple of 4, but
+    only when the milestone week is in-season: its Monday is on/after
+    week_monday(start) and the 2nd training day falls in start..end.
+    Pre-season milestones give nothing; they only lengthen the run.
+    Points land on the 2nd training day of that in-season week.
+    """
+    league_monday = week_monday(start)
     weeks = sorted(qualifying, key=lambda x: x[0])
     ev2: list[PointEvent] = []
     ev4: list[PointEvent] = []
@@ -380,16 +413,18 @@ def score_streaks(qualifying: list[tuple[date, date]], by_day: dict[date, list[A
             run += 1
         for n in range(2, run + 1, 2):
             monday, day = weeks[i + n - 1]
-            ev2.append(_event_from_day(
-                by_day, day, STREAK_PAIR_PTS,
-                f"Racha: semana {n} consecutiva ({fmt_week(monday)})",
-            ))
+            if monday >= league_monday and start <= day <= end:
+                ev2.append(_event_from_day(
+                    by_day, day, STREAK_PAIR_PTS,
+                    f"Racha: semana {n} consecutiva ({fmt_week(monday)})",
+                ))
         for n in range(4, run + 1, 4):
             monday, day = weeks[i + n - 1]
-            ev4.append(_event_from_day(
-                by_day, day, STREAK_MONTH_PTS,
-                f"Racha: semana {n} consecutiva, 1 mes ({fmt_week(monday)})",
-            ))
+            if monday >= league_monday and start <= day <= end:
+                ev4.append(_event_from_day(
+                    by_day, day, STREAK_MONTH_PTS,
+                    f"Racha: semana {n} consecutiva, 1 mes ({fmt_week(monday)})",
+                ))
         i += run
     n2, n4 = len(ev2), len(ev4)
     return (
@@ -484,16 +519,49 @@ def score_doblete(by_day: dict[date, list[Attendance]], start: date, end: date) 
     )
 
 
-def qualifying_weeks(days_in_window: list[date], start: date) -> list[tuple[date, date]]:
-    league_week = week_monday(start)
+def qualifying_weeks(
+    all_days: list[date],
+    start: date,
+    end: date,
+    lookback_months: int = DEFAULT_STREAK_LOOKBACK_MONTHS,
+) -> list[tuple[date, date]]:
+    """Weeks that count toward a Racha run: (week_monday, 2nd training day).
+
+    A qualifying week is still Monday–Sunday with >= 2 distinct training days.
+
+    The run also includes qualifying weeks whose Monday is on/after
+    week_monday(start minus lookback_months). For start 2026-12-01 and two
+    months, that lookback date is 2026-10-01, so whole weeks from Monday
+    28 Sep (the week that contains 1 Oct) are eligible.
+
+    The league's first week can start mid-week: Tue 1 Dec–Sun 6 Dec shares
+    Monday 30 Nov with the pre-season Monday. For *qualifying* that week,
+    only in-season days (start..end) count, so it stays consistent with
+    Rutina/Arranque — Monday 30 Nov does not help the week qualify. If that
+    week is a milestone, points go on the 2nd in-season training day.
+
+    Pre-season weeks use every training day in that Mon–Sun (including any
+    days just before the lookback date that fall in the first counted week).
+    """
+    league_monday = week_monday(start)
+    if lookback_months > 0:
+        first_monday = week_monday(streak_lookback_date(start, lookback_months))
+    else:
+        first_monday = league_monday
+    last_monday = week_monday(end)
     by_week: dict[date, list[date]] = defaultdict(list)
-    for day in days_in_window:
+    for day in all_days:
         monday = week_monday(day)
-        if monday >= league_week:
+        if monday < first_monday or monday > last_monday:
+            continue
+        if monday >= league_monday:
+            if start <= day <= end:
+                by_week[monday].append(day)
+        else:
             by_week[monday].append(day)
     out = []
     for monday, days in by_week.items():
-        days = sorted(days)
+        days = sorted(set(days))
         if len(days) >= 2:
             out.append((monday, days[1]))
     return sorted(out, key=lambda x: x[0])
@@ -560,6 +628,7 @@ def score_fitboxer(
     referrals: Optional[list[Referral]] = None,
     social_pending: bool = False,
     avatar_path: Optional[str] = None,
+    streak_lookback_months: int = DEFAULT_STREAK_LOOKBACK_MONTHS,
 ) -> PersonScore:
     by_day = _days_classes(attendances)
     all_days = sorted(by_day)
@@ -568,8 +637,8 @@ def score_fitboxer(
     classes_in_window = sum(len(by_day[d]) for d in days_in_window)
 
     vuelta = score_returns(days_before, days_in_window, by_day)
-    weeks = qualifying_weeks(days_in_window, start)
-    racha_2, racha_4 = score_streaks(weeks, by_day)
+    weeks = qualifying_weeks(all_days, start, end, lookback_months=streak_lookback_months)
+    racha_2, racha_4 = score_streaks(weeks, by_day, start, end)
     rutina = score_rutina(days_in_window, by_day)
     arranque = score_arranque(days_in_window, by_day)
     doblete = score_doblete(by_day, start, end)
@@ -743,6 +812,54 @@ def run_self_tests() -> None:
     assert by["invitacion_reserva"].points == 10 and by["invitacion_conversion"].points == 25
     assert s.points == 35
 
+    # Racha lookback (2 months before start: from 1 oct; weeks from Mon 28 sep)
+    assert streak_lookback_date(ss, 2) == date(2026, 10, 1)
+    assert week_monday(date(2026, 10, 1)) == date(2026, 9, 28)
+    pre_weeks = [
+        date(2026, 10, 12), date(2026, 10, 19), date(2026, 10, 26),
+        date(2026, 11, 2), date(2026, 11, 9), date(2026, 11, 16), date(2026, 11, 23),
+    ]
+
+    def weeks_att(mondays: list[date]) -> list[Attendance]:
+        rows: list[Attendance] = []
+        for mon in mondays:
+            rows += _att(fid, mon) + _att(fid, mon + timedelta(days=2))
+        return rows
+
+    # 7 pre-season qualifying weeks + first in-season week (1–2 dic) is week 8:
+    # +10 and +14 land on the 2nd in-season day. Pre-season milestones give 0.
+    rows = weeks_att(pre_weeks) + _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2))
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 10 and by["racha_2s"].count == 1
+    assert by["racha_mes"].points == 14 and by["racha_mes"].count == 1
+    assert by["racha_2s"].events[0].date == date(2026, 12, 2)
+    assert by["racha_mes"].events[0].date == date(2026, 12, 2)
+    assert "semana 8 consecutiva" in by["racha_2s"].events[0].reason
+    assert "semana 8 consecutiva" in by["racha_mes"].events[0].reason
+    assert s.points == 2 + 5 + 10 + 14  # arranque + rutina día 2 + rachas
+
+    # Pre-season-only milestones (8 qualifying weeks, no in-season attendance) give 0
+    only_pre = [date(2026, 10, 5) + timedelta(days=7 * i) for i in range(8)]
+    s = run(weeks_att(only_pre), s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 0 and by["racha_mes"].points == 0
+    assert s.points == 0 and s.training_days == 0
+
+    # Run broken the week immediately before the league: first in-season week
+    # starts a new run of length 1, so no racha points.
+    broken = pre_weeks[:-1]  # through 16 nov, skip 23 nov
+    rows = weeks_att(broken) + _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2))
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 0 and by["racha_mes"].points == 0
+    assert s.points == 2 + 5
+
+    # Monday 30 Nov does not help the first week qualify (only 1–6 Dec count)
+    s = run(_att(fid, date(2026, 11, 30)) + _att(fid, date(2026, 12, 1)), s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 0 and s.training_days == 1 and s.points == 2
+
     # Name disambiguation
     p1 = score_fitboxer("x1", "Jennifer B.", _att("x1", date(2026, 9, 3)), start, end, social_pending=True)
     p2 = score_fitboxer("x2", "Jennifer B.", _att("x2", date(2026, 9, 3)), start, end, social_pending=True)
@@ -832,6 +949,10 @@ def connect_readonly(attempts: int = 5):
     raise RuntimeError(f"No pude conectar a Postgres: {_redact(str(last))}")
 
 
+# Full attendance history (no date filter). Needed for Vuelta (gap since the
+# last session, even before the season) and for Racha lookback (qualifying
+# weeks in the months before start). Two months plus the partial week before
+# the lookback date is well inside this query.
 LOAD_SQL = """
 SELECT
   p.fitboxer_id,
@@ -1284,6 +1405,7 @@ def build_payload(
     referral_count: int,
     season_end: Optional[date] = None,
     status: str = "live",
+    streak_lookback_months: int = DEFAULT_STREAK_LOOKBACK_MONTHS,
 ) -> dict[str, Any]:
     top = ranked[:top_n]
     return {
@@ -1308,6 +1430,7 @@ def build_payload(
             "vuelta_30": RETURN_LONG_PTS,
             "racha_2_semanas": STREAK_PAIR_PTS,
             "racha_4_semanas": STREAK_MONTH_PTS,
+            "racha_lookback_months": streak_lookback_months,
             "rutina": RUTINA_PTS,
             "doblete": DOBLETE_PTS,
             "arranque": ARRANQUE_PTS,
@@ -1445,6 +1568,12 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--skip-portal", action="store_true", help="No consulta el portal; I ❤️ BF queda pendiente")
     p.add_argument("--refresh-referrals", action="store_true", help="Ignora la caché diaria de I ❤️ BF y consulta el portal")
+    p.add_argument(
+        "--streak-lookback-months",
+        type=int,
+        default=DEFAULT_STREAK_LOOKBACK_MONTHS,
+        help="Meses antes del inicio que alargan una racha (por defecto 2; 0 = solo semanas de liga)",
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     return p.parse_args(argv)
 
@@ -1497,6 +1626,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             generated_at=format_madrid_now(), data_until=None, attended_people=0,
             attended_classes=0, social_pending=False, referral_count=0,
             season_end=season_end, status=status,
+            streak_lookback_months=args.streak_lookback_months,
         )
         download_photos([], out_dir)
         index = render_site(payload, out_dir)
@@ -1561,6 +1691,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             referrals=referrals or [],
             social_pending=social_pending,
             avatar_path=directory.avatars.get(fid),
+            streak_lookback_months=args.streak_lookback_months,
         )
         if person.training_days > 0 or person.points > 0:
             if person.training_days > 0:
@@ -1589,6 +1720,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         referral_count=len(referrals or []),
         season_end=season_end,
         status=status,
+        streak_lookback_months=args.streak_lookback_months,
     )
     index = render_site(payload, out_dir)
 
