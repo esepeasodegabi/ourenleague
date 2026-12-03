@@ -1650,6 +1650,10 @@ def render_tv_site(payload: dict[str, Any], out_dir: Path) -> Path:
     if font_path.is_file():
         font_css = font_path.read_text(encoding="utf-8")
     prizes, rules = prizes_and_rules_from_main_template()
+    ul = re.search(r"<ul\b[^>]*>.*?</ul>", rules, flags=re.S | re.I)
+    if not ul:
+        raise FileNotFoundError("En las reglas de template.html no aparece la lista <ul>")
+    rules = ul.group(0)
     data_json = json.dumps(_tv_payload(payload), ensure_ascii=False, separators=(",", ":"))
     html = template_path.read_text(encoding="utf-8")
     html = html.replace("__FONT_CSS__", font_css)
