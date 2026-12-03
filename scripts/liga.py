@@ -52,8 +52,9 @@ RETURN_SHORT_PTS = 14
 RETURN_LONG_PTS = 20
 STREAK_PAIR_PTS = 10
 STREAK_MONTH_PTS = 14
-# Qualifying weeks from this many calendar months before the league start
-# also lengthen a Racha run (config.json: streak_lookback_months).
+# Pre-season qualifying weeks from this many calendar months before the
+# league start (config.json: streak_lookback_months) can grant a one-time
+# credit in league week 1; they do not shift later league-week milestones.
 DEFAULT_STREAK_LOOKBACK_MONTHS = 2
 RUTINA_PTS = {2: 5, 3: 6, 4: 7, 5: 8, 6: 9, 7: 10}
 DOBLETE_PTS = 2
@@ -387,43 +388,88 @@ def score_returns(days_before: list[date], days_in_window: list[date], by_day: d
     )
 
 
+def preseason_run_length(qualifying: list[tuple[date, date]], league_monday: date) -> int:
+    """Consecutive qualifying pre-season weeks ending the Sunday before the league.
+
+    The week immediately before league week 1 is league_monday - 7 days
+    (for start Tue 1 Dec, Mon 23–Sun 29 Nov). If that week does not
+    qualify, the run is 0. Otherwise count backwards through the lookback.
+    """
+    pre = {m for m, _day in qualifying if m < league_monday}
+    if not pre:
+        return 0
+    mon = league_monday - timedelta(days=7)
+    run = 0
+    while mon in pre:
+        run += 1
+        mon -= timedelta(days=7)
+    return run
+
+
 def score_streaks(
     qualifying: list[tuple[date, date]],
     by_day: dict[date, list[Attendance]],
     start: date,
     end: date,
 ) -> tuple[RuleLine, RuleLine]:
-    """qualifying: (week_monday, second_training_day).
+    """Award Racha points by consecutive qualifying *league* weeks.
 
-    A run may start in the lookback and continue into the season. +10 is
-    awarded at every even run length and +14 at every multiple of 4, but
-    only when the milestone week is in-season: its Monday is on/after
-    week_monday(start) and the 2nd training day falls in start..end.
-    Pre-season milestones give nothing; they only lengthen the run.
-    Points land on the 2nd training day of that in-season week.
+    qualifying: (week_monday, second_training_day), including lookback weeks.
+
+    k is the number of consecutive qualifying league weeks from league
+    week 1 (Monday of `start`) or from the last break. +10 when k is
+    even; +14 when k is a multiple of 4, on top of the +10. A
+    non-qualifying league week resets k to 0.
+
+    Week-1 credit only: if the member qualifies in league week 1 and the
+    pre-season run ending the previous Sunday is >= 1, they also get +10
+    in week 1; if that run is >= 3 (so week 1 makes 4+ in a row), they
+    also get +14. After week 1, k does not include pre-season weeks, so
+    later milestones are not shifted. Week 1 regular k is 1 (odd), so
+    the credit does not double with the even/+4 awards.
+
+    Points land on the 2nd in-season training day of the milestone week
+    and are never removed afterwards. Pre-season-only runs give nothing.
     """
     league_monday = week_monday(start)
     weeks = sorted(qualifying, key=lambda x: x[0])
+    league_weeks = [(m, d) for m, d in weeks if m >= league_monday]
+    pre_run = preseason_run_length(weeks, league_monday)
     ev2: list[PointEvent] = []
     ev4: list[PointEvent] = []
     i = 0
-    while i < len(weeks):
+    while i < len(league_weeks):
         run = 1
-        while i + run < len(weeks) and weeks[i + run][0] == weeks[i][0] + timedelta(days=7 * run):
+        while i + run < len(league_weeks) and league_weeks[i + run][0] == league_weeks[i][0] + timedelta(days=7 * run):
             run += 1
-        for n in range(2, run + 1, 2):
-            monday, day = weeks[i + n - 1]
-            if monday >= league_monday and start <= day <= end:
+        starts_at_week1 = league_weeks[i][0] == league_monday
+        if starts_at_week1 and pre_run >= 1:
+            monday, day = league_weeks[i]
+            if start <= day <= end:
+                carried = f"({fmt_week(monday)}) (arrastra racha de pretemporada)"
                 ev2.append(_event_from_day(
                     by_day, day, STREAK_PAIR_PTS,
-                    f"Racha: semana {n} consecutiva ({fmt_week(monday)})",
+                    f"Racha 2 semanas de liga {carried}",
                 ))
-        for n in range(4, run + 1, 4):
-            monday, day = weeks[i + n - 1]
-            if monday >= league_monday and start <= day <= end:
+                if pre_run >= 3:
+                    ev4.append(_event_from_day(
+                        by_day, day, STREAK_MONTH_PTS,
+                        f"Racha 1 mes de liga {carried}",
+                    ))
+        for k in range(1, run + 1):
+            monday, day = league_weeks[i + k - 1]
+            if not (monday >= league_monday and start <= day <= end):
+                continue
+            label = f"semana {k}, {fmt_week(monday)}"
+            if k % 2 == 0:
+                ev2.append(_event_from_day(
+                    by_day, day, STREAK_PAIR_PTS,
+                    f"Racha 2 semanas de liga ({label})",
+                ))
+            if k % 4 == 0:
                 ev4.append(_event_from_day(
                     by_day, day, STREAK_MONTH_PTS,
-                    f"Racha: semana {n} consecutiva, 1 mes ({fmt_week(monday)})",
+                    f"Racha 1 mes de liga ({label})",
                 ))
         i += run
     n2, n4 = len(ev2), len(ev4)
@@ -529,16 +575,18 @@ def qualifying_weeks(
 
     A qualifying week is still Monday–Sunday with >= 2 distinct training days.
 
-    The run also includes qualifying weeks whose Monday is on/after
-    week_monday(start minus lookback_months). For start 2026-12-01 and two
-    months, that lookback date is 2026-10-01, so whole weeks from Monday
-    28 Sep (the week that contains 1 Oct) are eligible.
+    Pre-season qualifying weeks whose Monday is on/after
+    week_monday(start minus lookback_months) are included so week 1 can
+    receive a carried-over credit. For start 2026-12-01 and two months,
+    that lookback date is 2026-10-01, so whole weeks from Monday 28 Sep
+    (the week that contains 1 Oct) are eligible. Those weeks do not shift
+    later league-week milestones.
 
     The league's first week can start mid-week: Tue 1 Dec–Sun 6 Dec shares
     Monday 30 Nov with the pre-season Monday. For *qualifying* that week,
     only in-season days (start..end) count, so it stays consistent with
-    Rutina/Arranque — Monday 30 Nov does not help the week qualify. If that
-    week is a milestone, points go on the 2nd in-season training day.
+    Rutina/Arranque — Monday 30 Nov does not help the week qualify. If
+    week 1 awards points, they go on the 2nd in-season training day.
 
     Pre-season weeks use every training day in that Mon–Sun (including any
     days just before the lookback date that fall in the first counted week).
@@ -785,11 +833,14 @@ def run_self_tests() -> None:
     assert by["arranque"].points == 2 and by["arranque"].events[0].date == date(2026, 12, 1)
     assert by["rutina"].points == 5 and by["vuelta"].points == 0 and by["racha_2s"].points == 0
     assert s.training_days == 2 and s.points == 7
-    # Racha: semana parcial mar 1/12-dom 6/12 es la semana 1
+    # Racha: semana parcial mar 1/12-dom 6/12 es la semana 1 de liga (k=1).
+    # Sin pretemporada, los puntos llegan en la semana 2 (k=2).
     rows = _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2)) + _att(fid, date(2026, 12, 7)) + _att(fid, date(2026, 12, 9))
     s = run(rows, s=ss, e=se)
     r2 = next(x for x in s.breakdown if x.key == "racha_2s")
     assert r2.points == 10 and "semana 2" in r2.events[0].reason
+    assert "Racha 2 semanas de liga" in r2.events[0].reason
+    assert "pretemporada" not in r2.events[0].reason
     # Vuelta: el hueco se mide con el historial previo, pero la vuelta debe caer en temporada
     s = run(_att(fid, date(2026, 11, 1)) + _att(fid, date(2026, 12, 2)), s=ss, e=se)
     assert next(x for x in s.breakdown if x.key == "vuelta").points == 20
@@ -826,30 +877,64 @@ def run_self_tests() -> None:
             rows += _att(fid, mon) + _att(fid, mon + timedelta(days=2))
         return rows
 
-    # 7 pre-season qualifying weeks + first in-season week (1–2 dic) is week 8:
-    # +10 and +14 land on the 2nd in-season day. Pre-season milestones give 0.
-    rows = weeks_att(pre_weeks) + _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2))
+    def att_week1() -> list[Attendance]:
+        return _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2))
+
+    def att_week2() -> list[Attendance]:
+        return _att(fid, date(2026, 12, 7)) + _att(fid, date(2026, 12, 9))
+
+    def att_week3() -> list[Attendance]:
+        return _att(fid, date(2026, 12, 14)) + _att(fid, date(2026, 12, 16))
+
+    def att_week4() -> list[Attendance]:
+        return _att(fid, date(2026, 12, 21)) + _att(fid, date(2026, 12, 23))
+
+    # 7 pre-season qualifying weeks ( >= 3 ) + week 1: credit +10 and +14
+    # on the 2nd in-season day. k stays 1, so no second award in week 1.
+    rows = weeks_att(pre_weeks) + att_week1()
     s = run(rows, s=ss, e=se)
     by = {x.key: x for x in s.breakdown}
     assert by["racha_2s"].points == 10 and by["racha_2s"].count == 1
     assert by["racha_mes"].points == 14 and by["racha_mes"].count == 1
     assert by["racha_2s"].events[0].date == date(2026, 12, 2)
     assert by["racha_mes"].events[0].date == date(2026, 12, 2)
-    assert "semana 8 consecutiva" in by["racha_2s"].events[0].reason
-    assert "semana 8 consecutiva" in by["racha_mes"].events[0].reason
-    assert s.points == 2 + 5 + 10 + 14  # arranque + rutina día 2 + rachas
+    assert "Racha 2 semanas de liga" in by["racha_2s"].events[0].reason
+    assert "Racha 1 mes de liga" in by["racha_mes"].events[0].reason
+    assert "arrastra racha de pretemporada" in by["racha_2s"].events[0].reason
+    assert "arrastra racha de pretemporada" in by["racha_mes"].events[0].reason
+    assert "semana 8" not in by["racha_2s"].events[0].reason
+    assert s.points == 2 + 5 + 10 + 14  # arranque + rutina día 2 + crédito semana 1
 
-    # Pre-season-only milestones (8 qualifying weeks, no in-season attendance) give 0
+    # After week 1, k is league-only: week 2 -> +10; week 4 -> +10 and +14.
+    # Week 1 credit is kept (never removed). No extra week-1 points.
+    rows = weeks_att(pre_weeks) + att_week1() + att_week2() + att_week3() + att_week4()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 30 and by["racha_2s"].count == 3
+    assert by["racha_mes"].points == 28 and by["racha_mes"].count == 2
+    assert [e.date for e in by["racha_2s"].events] == [
+        date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 23),
+    ]
+    assert [e.date for e in by["racha_mes"].events] == [
+        date(2026, 12, 2), date(2026, 12, 23),
+    ]
+    assert "semana 2" in by["racha_2s"].events[1].reason
+    assert "semana 4" in by["racha_2s"].events[2].reason
+    assert "semana 4" in by["racha_mes"].events[1].reason
+    assert "pretemporada" not in by["racha_2s"].events[1].reason
+    assert "pretemporada" not in by["racha_mes"].events[1].reason
+
+    # Pre-season-only (8 qualifying weeks, no in-season attendance) give 0
     only_pre = [date(2026, 10, 5) + timedelta(days=7 * i) for i in range(8)]
     s = run(weeks_att(only_pre), s=ss, e=se)
     by = {x.key: x for x in s.breakdown}
     assert by["racha_2s"].points == 0 and by["racha_mes"].points == 0
     assert s.points == 0 and s.training_days == 0
 
-    # Run broken the week immediately before the league: first in-season week
-    # starts a new run of length 1, so no racha points.
+    # Run broken the week immediately before the league: no week-1 credit
+    # (pre_run = 0), and k=1 awards nothing.
     broken = pre_weeks[:-1]  # through 16 nov, skip 23 nov
-    rows = weeks_att(broken) + _att(fid, date(2026, 12, 1)) + _att(fid, date(2026, 12, 2))
+    rows = weeks_att(broken) + att_week1()
     s = run(rows, s=ss, e=se)
     by = {x.key: x for x in s.breakdown}
     assert by["racha_2s"].points == 0 and by["racha_mes"].points == 0
@@ -859,6 +944,48 @@ def run_self_tests() -> None:
     s = run(_att(fid, date(2026, 11, 30)) + _att(fid, date(2026, 12, 1)), s=ss, e=se)
     by = {x.key: x for x in s.breakdown}
     assert by["racha_2s"].points == 0 and s.training_days == 1 and s.points == 2
+
+    # Pre-run of 1 + week 1: +10 credit, no +14
+    rows = weeks_att([date(2026, 11, 23)]) + att_week1()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 10 and by["racha_2s"].count == 1
+    assert by["racha_mes"].points == 0
+    assert "arrastra racha de pretemporada" in by["racha_2s"].events[0].reason
+
+    # Pre-run of 2 + week 1: still only +10 (need 3+ for the month credit)
+    rows = weeks_att([date(2026, 11, 16), date(2026, 11, 23)]) + att_week1()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 10 and by["racha_mes"].points == 0
+
+    # Pre-run of 3 + week 1: +10 and +14 (same points as a 4-week combined run)
+    rows = weeks_att([date(2026, 11, 9), date(2026, 11, 16), date(2026, 11, 23)]) + att_week1()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 10 and by["racha_mes"].points == 14
+
+    # 9 pre-season weeks (lookback from Mon 28 sep) + week 1, like Rubén G.:
+    # +10 and +14 credit. Adding week 2 gives another +10 (k=2), not another +14.
+    from_lookback = [date(2026, 9, 28) + timedelta(days=7 * i) for i in range(9)]
+    rows = weeks_att(from_lookback) + att_week1()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 10 and by["racha_mes"].points == 14
+    assert by["racha_2s"].count == 1 and by["racha_mes"].count == 1
+    rows = weeks_att(from_lookback) + att_week1() + att_week2()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 20 and by["racha_2s"].count == 2
+    assert by["racha_mes"].points == 14 and by["racha_mes"].count == 1
+    assert "semana 2" in by["racha_2s"].events[1].reason
+
+    # Long pre-season but no week 1: a later week starts k at 1, no credit.
+    rows = weeks_att(from_lookback) + att_week2()
+    s = run(rows, s=ss, e=se)
+    by = {x.key: x for x in s.breakdown}
+    assert by["racha_2s"].points == 0 and by["racha_mes"].points == 0
+    assert s.training_days == 2
 
     # Name disambiguation
     p1 = score_fitboxer("x1", "Jennifer B.", _att("x1", date(2026, 9, 3)), start, end, social_pending=True)

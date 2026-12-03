@@ -21,7 +21,7 @@ __FONT_CSS__
       --muted: #9b9790;
       --line: rgba(255,255,255,.08);
       --glow: rgba(255,42,42,.35);
-      --slide-ms: 3000ms;
+      --slide-ms: 10000ms;
       --header-h: 118px;
       --footer-h: 28px;
     }
@@ -276,7 +276,7 @@ __FONT_CSS__
         location.replace(location.pathname + "/" + location.search + location.hash);
         return;
       }
-      const SLIDE_MS = 3000;
+      const SLIDE_MS = 10000;
       const RELOAD_MS = 6 * 60 * 1000;
       const data = JSON.parse(document.getElementById("liga-data").textContent);
       document.title = (data.title || "Auren League") + " · TV";

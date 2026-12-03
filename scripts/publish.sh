@@ -243,6 +243,11 @@ COPYPHOTOS
 # Evita que Jekyll ignore archivos o procese el sitio.
 : > "$PUBLISH_DIR/.nojekyll"
 
+# Actualizar scripts/ con las copias públicas (sin emails ni secretos).
+# Se hace después del checkout para que entre en el mismo commit que la web.
+mkdir -p "$PUBLISH_DIR/scripts"
+"$PYTHON" "${ROOT}/sync_public_scripts.py" "$ROOT" "$PUBLISH_DIR/scripts"
+
 "$PYTHON" "${ROOT}/scan_site.py" "$PUBLISH_DIR"
 # Doble comprobación: el directorio publicado no debe contener nada más.
 python3 - "$PUBLISH_DIR" <<'PY'
