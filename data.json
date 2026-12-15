@@ -7,12 +7,12 @@
   "season_start": "2026-12-01",
   "season_end": "2027-01-31",
   "status": "live",
-  "generated_at": "2026-12-15T18:09:36+01:00",
+  "generated_at": "2026-12-15T19:12:40+01:00",
   "data_until": "2026-12-15",
   "top": 40,
   "total_ranked": 165,
   "people_with_attendance": 164,
-  "attended_classes": 64,
+  "attended_classes": 65,
   "social_pending": false,
   "referral_links": 463,
   "rules": {
@@ -42,9 +42,9 @@
       "name": "Andrea B.",
       "initials": "AB",
       "photo": "img/373e5054df476ca0.jpg",
-      "points": 108,
+      "points": 110,
       "training_days": 12,
-      "classes": 17,
+      "classes": 18,
       "breakdown": [
         {
           "key": "vuelta",
@@ -218,9 +218,9 @@
         {
           "key": "doblete",
           "label": "Doblete",
-          "points": 10,
-          "count": 5,
-          "detail": "5 × 2",
+          "points": 12,
+          "count": 6,
+          "detail": "6 × 2",
           "pending": false,
           "events": [
             {
@@ -262,6 +262,14 @@
               "trainer": "Aida P.",
               "points": 2,
               "reason": "Doblete: 2 clases (09:30, 10:30)"
+            },
+            {
+              "date": "2026-12-15",
+              "time": "17:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 2,
+              "reason": "Doblete: 2 clases (17:00, 18:00)"
             }
           ]
         },
@@ -4520,8 +4528,144 @@
       ]
     },
     {
-      "key": "1b3b588beb82c0fb",
+      "key": "fb6d9de45b5dab8c",
       "rank": 27,
+      "name": "MIGUEL ANGEL T.",
+      "initials": "MT",
+      "photo": "img/fb6d9de45b5dab8c.jpg",
+      "points": 44,
+      "training_days": 4,
+      "classes": 4,
+      "breakdown": [
+        {
+          "key": "vuelta",
+          "label": "Vuelta",
+          "points": 20,
+          "count": 1,
+          "detail": "1 × 20 (30 días)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-12-10",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 20,
+              "reason": "Vuelta tras 79 días (1 mes)"
+            }
+          ]
+        },
+        {
+          "key": "racha_2s",
+          "label": "Racha 2 semanas",
+          "points": 10,
+          "count": 1,
+          "detail": "1 × 10",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-12-15",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 10,
+              "reason": "Racha 2 semanas de liga (semana 2, 14–20 dic)"
+            }
+          ]
+        },
+        {
+          "key": "racha_mes",
+          "label": "Racha 1 mes",
+          "points": 0,
+          "count": 0,
+          "detail": "sin racha",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "arranque",
+          "label": "Arranque",
+          "points": 4,
+          "count": 2,
+          "detail": "2 × 2",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-12-10",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 2,
+              "reason": "Arranque: 1.er entreno de la semana 7–13 dic"
+            },
+            {
+              "date": "2026-12-14",
+              "time": "17:30",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 2,
+              "reason": "Arranque: 1.er entreno de la semana 14–20 dic"
+            }
+          ]
+        },
+        {
+          "key": "rutina",
+          "label": "Rutina",
+          "points": 10,
+          "count": 2,
+          "detail": "2 × 5 (día 2)",
+          "pending": false,
+          "events": [
+            {
+              "date": "2026-12-11",
+              "time": "10:30",
+              "class_name": "Fitboxing",
+              "trainer": "Dante K.",
+              "points": 5,
+              "reason": "2.º día de la semana 7–13 dic"
+            },
+            {
+              "date": "2026-12-15",
+              "time": "18:00",
+              "class_name": "Fitboxing",
+              "trainer": "Rebeca K.",
+              "points": 5,
+              "reason": "2.º día de la semana 14–20 dic"
+            }
+          ]
+        },
+        {
+          "key": "doblete",
+          "label": "Doblete",
+          "points": 0,
+          "count": 0,
+          "detail": "sin dobletes",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_reserva",
+          "label": "I ❤️ BF reservas",
+          "points": 0,
+          "count": 0,
+          "detail": "sin reservas de invitados",
+          "pending": false,
+          "events": []
+        },
+        {
+          "key": "invitacion_conversion",
+          "label": "I ❤️ BF conversiones",
+          "points": 0,
+          "count": 0,
+          "detail": "sin conversiones de invitados",
+          "pending": false,
+          "events": []
+        }
+      ]
+    },
+    {
+      "key": "1b3b588beb82c0fb",
+      "rank": 28,
       "name": "Jeimy K C.",
       "initials": "JC",
       "photo": "img/1b3b588beb82c0fb.jpg",
@@ -4656,7 +4800,7 @@
     },
     {
       "key": "da3373337dfb5f26",
-      "rank": 28,
+      "rank": 29,
       "name": "Clara V.",
       "initials": "CV",
       "photo": "img/da3373337dfb5f26.jpg",
@@ -4800,7 +4944,7 @@
     },
     {
       "key": "ee9325aa803de289",
-      "rank": 29,
+      "rank": 30,
       "name": "Rosbely R.",
       "initials": "RR",
       "photo": "img/ee9325aa803de289.jpg",
@@ -4943,7 +5087,7 @@
     },
     {
       "key": "f59542e0b3e4908f",
-      "rank": 30,
+      "rank": 31,
       "name": "Nuria L.",
       "initials": "NL",
       "photo": "img/f59542e0b3e4908f.jpg",
@@ -5079,7 +5223,7 @@
     },
     {
       "key": "f51c111e1022aea1",
-      "rank": 31,
+      "rank": 32,
       "name": "DIANA D.",
       "initials": "DD",
       "photo": null,
@@ -5198,7 +5342,7 @@
     },
     {
       "key": "db2437f88e914df7",
-      "rank": 32,
+      "rank": 33,
       "name": "Adriana M.",
       "initials": "AM",
       "photo": "img/db2437f88e914df7.jpg",
@@ -5350,7 +5494,7 @@
     },
     {
       "key": "21f99ca44f9dc3f9",
-      "rank": 33,
+      "rank": 34,
       "name": "Ana N.",
       "initials": "AN",
       "photo": "img/21f99ca44f9dc3f9.jpg",
@@ -5485,7 +5629,7 @@
     },
     {
       "key": "0cdc0ae22a5c44e2",
-      "rank": 34,
+      "rank": 35,
       "name": "Beatriz V.",
       "initials": "BV",
       "photo": "img/0cdc0ae22a5c44e2.jpg",
@@ -5613,7 +5757,7 @@
     },
     {
       "key": "4912cef7347b2e7b",
-      "rank": 35,
+      "rank": 36,
       "name": "Tomás Maximiliano M.",
       "initials": "TM",
       "photo": "img/4912cef7347b2e7b.jpg",
@@ -5773,7 +5917,7 @@
     },
     {
       "key": "f3ec5b94bae4e594",
-      "rank": 36,
+      "rank": 37,
       "name": "Isabel V.",
       "initials": "IV",
       "photo": null,
@@ -5891,7 +6035,7 @@
     },
     {
       "key": "0eb813facba4d344",
-      "rank": 37,
+      "rank": 38,
       "name": "María Isabel R.",
       "initials": "MR",
       "photo": "img/0eb813facba4d344.jpg",
@@ -6026,7 +6170,7 @@
     },
     {
       "key": "ecaffbda0c37d08d",
-      "rank": 38,
+      "rank": 39,
       "name": "M Victoria C.",
       "initials": "MC",
       "photo": "img/ecaffbda0c37d08d.jpg",
@@ -6111,125 +6255,6 @@
               "trainer": "Paola C.",
               "points": 5,
               "reason": "2.º día de la semana 14–20 dic"
-            }
-          ]
-        },
-        {
-          "key": "doblete",
-          "label": "Doblete",
-          "points": 0,
-          "count": 0,
-          "detail": "sin dobletes",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_reserva",
-          "label": "I ❤️ BF reservas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin reservas de invitados",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "invitacion_conversion",
-          "label": "I ❤️ BF conversiones",
-          "points": 0,
-          "count": 0,
-          "detail": "sin conversiones de invitados",
-          "pending": false,
-          "events": []
-        }
-      ]
-    },
-    {
-      "key": "fb6d9de45b5dab8c",
-      "rank": 39,
-      "name": "MIGUEL ANGEL T.",
-      "initials": "MT",
-      "photo": "img/fb6d9de45b5dab8c.jpg",
-      "points": 29,
-      "training_days": 3,
-      "classes": 3,
-      "breakdown": [
-        {
-          "key": "vuelta",
-          "label": "Vuelta",
-          "points": 20,
-          "count": 1,
-          "detail": "1 × 20 (30 días)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-12-10",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 20,
-              "reason": "Vuelta tras 79 días (1 mes)"
-            }
-          ]
-        },
-        {
-          "key": "racha_2s",
-          "label": "Racha 2 semanas",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "racha_mes",
-          "label": "Racha 1 mes",
-          "points": 0,
-          "count": 0,
-          "detail": "sin racha",
-          "pending": false,
-          "events": []
-        },
-        {
-          "key": "arranque",
-          "label": "Arranque",
-          "points": 4,
-          "count": 2,
-          "detail": "2 × 2",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-12-10",
-              "time": "18:00",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 2,
-              "reason": "Arranque: 1.er entreno de la semana 7–13 dic"
-            },
-            {
-              "date": "2026-12-14",
-              "time": "17:30",
-              "class_name": "Fitboxing",
-              "trainer": "Rebeca K.",
-              "points": 2,
-              "reason": "Arranque: 1.er entreno de la semana 14–20 dic"
-            }
-          ]
-        },
-        {
-          "key": "rutina",
-          "label": "Rutina",
-          "points": 5,
-          "count": 1,
-          "detail": "1 × 5 (día 2)",
-          "pending": false,
-          "events": [
-            {
-              "date": "2026-12-11",
-              "time": "10:30",
-              "class_name": "Fitboxing",
-              "trainer": "Dante K.",
-              "points": 5,
-              "reason": "2.º día de la semana 7–13 dic"
             }
           ]
         },
