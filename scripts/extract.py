@@ -202,6 +202,135 @@ query($from: String!, $to: String!) {
 }
 """
 
+# Same query without rounds_ok. Some portal sessions (e.g. technical "TS"
+# sessions) have a null rounds_ok, and the portal then fails the whole
+# sessions response with "Cannot return null for non-nullable type: rounds_ok".
+Q_SESSIONS_NO_ROUNDS_OK = """
+query($from: String!, $to: String!) {
+  sessions(from: $from, to: $to) {
+    id tim wrk syn pow n_saco clt
+    rounds { mac num syn wrk pow sts }
+  }
+}
+"""
+
+
+def is_rounds_ok_null_error(exc: BaseException) -> bool:
+    msg = str(exc)
+    return isinstance(exc, H4CError) and "non-nullable" in msg and "rounds_ok" in msg
+
+
+def rounds_ok_partial_data(exc: BaseException) -> dict:
+    """Partial data returned alongside the GraphQL error, if any."""
+    payload = getattr(exc, "payload", None)
+    data = payload.get("data") if isinstance(payload, dict) else None
+    return data if isinstance(data, dict) else {}
+
+
+def _shape(value: Any, depth: int = 0) -> Any:
+    """Structure of a payload (keys, list sizes, nulls) without personal values."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        if depth >= 4:
+            return "{...}"
+        return {k: _shape(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, list):
+        return {"list": len(value), "nulls": sum(1 for v in value if v is None),
+                "first": _shape(next((v for v in value if v is not None), None), depth + 1)}
+    return type(value).__name__
+
+
+def _activity_data(act: dict) -> Any:
+    d = act.get("data")
+    if isinstance(d, str):
+        try:
+            d = json.loads(d)
+        except Exception:
+            return None
+    return d
+
+
+def recover_class_from_rounds_ok_partial(cand: Any) -> Optional[dict]:
+    """Rebuild attendance of a finished class whose workouts came back null.
+
+    The partial payload still carries no_show and activity. The
+    Class.assistance event holds the bag assignment ({fitboxerId: bag}) made
+    when attendance opened, and Class.finish holds the final workout and
+    no-show counts. Only when the bag count equals the final workout count,
+    the no-show count matches, and nobody with a bag is a no-show, the bag
+    holders are taken as the attendees. (Checked on ~3000 stored finished
+    classes: whenever these conditions held, bags == workout attendees.)
+    Returns a detail dict with synthesised workouts, or None.
+    """
+    if not isinstance(cand, dict) or cand.get("workouts") is not None:
+        return None
+    acts = [a for a in cand.get("activity") or [] if isinstance(a, dict)]
+    ass = [a for a in acts if a.get("type") == "Class.assistance"]
+    fin = [a for a in acts if a.get("type") == "Class.finish"]
+    if not ass or not fin:
+        return None
+    ad = _activity_data(ass[-1])
+    bags = (ad.get("data") or {}).get("bags") if isinstance(ad, dict) and isinstance(ad.get("data"), dict) else None
+    fd = _activity_data(fin[-1])
+    if not isinstance(bags, dict) or not bags or not isinstance(fd, dict):
+        return None
+    fin_workouts, fin_noshow = fd.get("workouts"), fd.get("noShow")
+    if not isinstance(fin_workouts, int) or isinstance(fin_workouts, bool):
+        return None
+    no_show = cand.get("no_show")
+    if no_show is None:
+        no_show = []
+    if not isinstance(no_show, list):
+        return None
+    ns_ids = {
+        as_text(n.get("fitboxerId")) or as_text(n.get("id"))
+        for n in no_show if isinstance(n, dict)
+    }
+    bag_ids = {str(k) for k in bags}
+    if len(bag_ids) != fin_workouts or bag_ids & ns_ids:
+        return None
+    if isinstance(fin_noshow, int) and fin_noshow != len(no_show):
+        return None
+    out = dict(cand)
+    out["workouts"] = [
+        {"id": None, "n_saco": as_int(bags[k]), "fitboxer": {"fitboxerId": str(k)}}
+        for k in bags
+    ]
+    out["no_show"] = no_show
+    return out
+
+
+ROUNDS_OK_PARTIAL_DIR = SCRIPT_DIR / "state" / "rounds_ok_partial"
+
+
+def save_rounds_ok_partial(cid: str, exc: BaseException) -> None:
+    """Keep the partial class payload (private, on the box) for inspection."""
+    data = rounds_ok_partial_data(exc)
+    if not data:
+        return
+    try:
+        ROUNDS_OK_PARTIAL_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(ROUNDS_OK_PARTIAL_DIR, 0o700)
+        target = ROUNDS_OK_PARTIAL_DIR / f"class_{cid}.json"
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            json.dump(data, fh)
+    except Exception as err:  # never break the extract for a diagnostic file
+        log.warning("could not save partial class payload %s: %s", cid, type(err).__name__)
+
+
+def log_rounds_ok_error_shape(what: str, exc: BaseException) -> None:
+    payload = getattr(exc, "payload", None)
+    errors = payload.get("errors") if isinstance(payload, dict) else None
+    paths = [e.get("path") for e in errors or [] if isinstance(e, dict)]
+    data = payload.get("data") if isinstance(payload, dict) else None
+    try:
+        shape = json.dumps(_shape(data), ensure_ascii=False)[:1500]
+    except Exception:
+        shape = "?"
+    log.warning("rounds_ok null error on %s: error paths=%s partial data shape=%s", what, paths[:10], shape)
+
 Q_FREETRIALS = """
 query($type: String!) {
   freetrials(type: $type) {
@@ -1726,7 +1855,35 @@ class Extractor:
                     continue
                 payloads.append((cid, detail))
             except Exception as exc:
-                self.note_error(f"class detail fetch {cid}: {exc}")
+                detail = None
+                if is_rounds_ok_null_error(exc):
+                    log_rounds_ok_error_shape(f"class {cid}", exc)
+                    save_rounds_ok_partial(cid, exc)
+                    cand = rounds_ok_partial_data(exc).get("class")
+                    if isinstance(cand, dict) and isinstance(cand.get("workouts"), list):
+                        kept = [w for w in cand["workouts"] if isinstance(w, dict)]
+                        dropped = len(cand["workouts"]) - len(kept)
+                        if kept:
+                            detail = dict(cand)
+                            detail["workouts"] = kept
+                            log.warning(
+                                "class detail %s: portal null rounds_ok; using partial data (%s workouts kept, %s null)",
+                                cid, len(kept), dropped,
+                            )
+
+                    if detail is None:
+                        rec = recover_class_from_rounds_ok_partial(cand)
+                        if rec is not None:
+                            detail = rec
+                            log.warning(
+                                "class detail %s: portal null rounds_ok on workouts; attendance rebuilt from partial data "
+                                "(%s attended from bag assignment, %s no-show)",
+                                cid, len(rec["workouts"]), len(rec["no_show"]),
+                            )
+                if detail:
+                    payloads.append((cid, detail))
+                else:
+                    self.note_error(f"class detail fetch {cid}: {exc}")
             if i % 25 == 0 or i == len(class_ids):
                 log.info("Fetched finished class details %s/%s", i, len(class_ids))
         # Phase 2: flush the whole week on one connection.
@@ -1903,14 +2060,45 @@ class Extractor:
         )
         log.info("Flushed upcoming class details classes=%s participants=%s", len(class_rows), len(participants))
 
+    def _fetch_sessions(self, start: date, end: date) -> dict:
+        """sessions(from, to), tolerating the portal's null rounds_ok bug."""
+        key = f"{start}:{end}"
+        variables = {"from": ymd_dash(start), "to": ymd_dash(end)}
+        what = f"sessions {start}..{end}"
+        if not self.refresh and self.stage.exists("sessions", key):
+            log.info("Stage hit %s %s", "sessions", key)
+            return self.stage.get("sessions", key) or {}
+        try:
+            data = self.gql(Q_SESSIONS, variables, what=what) or {}
+        except H4CError as exc:
+            if not is_rounds_ok_null_error(exc):
+                raise
+            log_rounds_ok_error_shape(what, exc)
+            partial = rounds_ok_partial_data(exc).get("sessions")
+            kept = [x for x in partial if isinstance(x, dict)] if isinstance(partial, list) else []
+            if kept:
+                log.warning(
+                    "sessions %s..%s: portal null rounds_ok; using partial data (%s sessions kept, %s null)",
+                    start, end, len(kept), len(partial) - len(kept),
+                )
+                data = {"sessions": kept}
+            else:
+                log.warning("sessions %s..%s: portal null rounds_ok; retrying without rounds_ok", start, end)
+                try:
+                    data = self.gql(Q_SESSIONS_NO_ROUNDS_OK, variables, what=what + " (no rounds_ok)") or {}
+                except H4CError as exc2:
+                    if not is_rounds_ok_null_error(exc2):
+                        raise
+                    # The portal fails even without rounds_ok in the selection.
+                    # Sessions only fill workout metrics; don't abort the run.
+                    log_rounds_ok_error_shape(what + " (no rounds_ok)", exc2)
+                    log.warning("sessions %s..%s: skipped because of the portal null rounds_ok bug", start, end)
+                    return {}
+        self.stage.put("sessions", key, data)
+        return data if isinstance(data, dict) else {}
+
     def load_sessions(self, start: date, end: date) -> None:
-        data = self.staged_gql(
-            "sessions",
-            f"{start}:{end}",
-            Q_SESSIONS,
-            {"from": ymd_dash(start), "to": ymd_dash(end)},
-            what=f"sessions {start}..{end}",
-        ) or {}
+        data = self._fetch_sessions(start, end)
         rows = []
         for ses in data.get("sessions") or []:
             if not isinstance(ses, dict) or not ses.get("id"):
