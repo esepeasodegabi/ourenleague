@@ -270,6 +270,10 @@ def recover_class_from_rounds_ok_partial(cand: Any) -> Optional[dict]:
     fin = [a for a in acts if a.get("type") == "Class.finish"]
     if not ass or not fin:
         return None
+    # The activity list comes newest first, so take the latest event by time:
+    # the bag assignment can be edited after attendance opens.
+    ass = sorted(ass, key=lambda a: str(a.get("when") or ""))
+    fin = sorted(fin, key=lambda a: str(a.get("when") or ""))
     ad = _activity_data(ass[-1])
     bags = (ad.get("data") or {}).get("bags") if isinstance(ad, dict) and isinstance(ad.get("data"), dict) else None
     fd = _activity_data(fin[-1])
