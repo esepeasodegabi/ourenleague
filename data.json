@@ -7,12 +7,12 @@
   "season_start": "2026-12-01",
   "season_end": "2027-01-31",
   "status": "live",
-  "generated_at": "2026-12-16T10:47:32+01:00",
+  "generated_at": "2026-12-16T11:43:00+01:00",
   "data_until": "2026-12-16",
   "top": 40,
   "total_ranked": 165,
   "people_with_attendance": 164,
-  "attended_classes": 69,
+  "attended_classes": 70,
   "social_pending": false,
   "referral_links": 463,
   "rules": {
@@ -42,9 +42,9 @@
       "name": "Andrea B.",
       "initials": "AB",
       "photo": "img/373e5054df476ca0.jpg",
-      "points": 116,
+      "points": 118,
       "training_days": 13,
-      "classes": 19,
+      "classes": 20,
       "breakdown": [
         {
           "key": "vuelta",
@@ -226,9 +226,9 @@
         {
           "key": "doblete",
           "label": "Doblete",
-          "points": 12,
-          "count": 6,
-          "detail": "6 × 2",
+          "points": 14,
+          "count": 7,
+          "detail": "7 × 2",
           "pending": false,
           "events": [
             {
@@ -278,6 +278,14 @@
               "trainer": "Rebeca K.",
               "points": 2,
               "reason": "Doblete: 2 clases (17:00, 18:00)"
+            },
+            {
+              "date": "2026-12-16",
+              "time": "09:30",
+              "class_name": "Fitboxing",
+              "trainer": "Aida P.",
+              "points": 2,
+              "reason": "Doblete: 2 clases (09:30, 10:30)"
             }
           ]
         },
