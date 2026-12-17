@@ -7,12 +7,12 @@
   "season_start": "2026-12-01",
   "season_end": "2027-01-31",
   "status": "live",
-  "generated_at": "2026-12-17T15:42:10+01:00",
+  "generated_at": "2026-12-17T18:12:09+01:00",
   "data_until": "2026-12-17",
   "top": 40,
   "total_ranked": 170,
   "people_with_attendance": 169,
-  "attended_classes": 78,
+  "attended_classes": 79,
   "social_pending": false,
   "referral_links": 463,
   "rules": {
@@ -331,9 +331,9 @@
       "name": "Marilin R.",
       "initials": "MR",
       "photo": "img/fd0c6017679d2b73.jpg",
-      "points": 102,
-      "training_days": 14,
-      "classes": 16,
+      "points": 109,
+      "training_days": 15,
+      "classes": 17,
       "breakdown": [
         {
           "key": "vuelta",
@@ -416,9 +416,9 @@
         {
           "key": "rutina",
           "label": "Rutina",
-          "points": 72,
-          "count": 11,
-          "detail": "3 × 5 (día 2) + 3 × 6 (día 3) + 2 × 7 (día 4) + 2 × 8 (día 5) + 1 × 9 (día 6)",
+          "points": 79,
+          "count": 12,
+          "detail": "3 × 5 (día 2) + 3 × 6 (día 3) + 3 × 7 (día 4) + 2 × 8 (día 5) + 1 × 9 (día 6)",
           "pending": false,
           "events": [
             {
@@ -508,6 +508,14 @@
               "trainer": "Rebeca K.",
               "points": 6,
               "reason": "3.er día de la semana 14–20 dic"
+            },
+            {
+              "date": "2026-12-17",
+              "time": "17:00",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 7,
+              "reason": "4.º día de la semana 14–20 dic"
             }
           ]
         },
