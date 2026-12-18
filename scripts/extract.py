@@ -53,6 +53,10 @@ STATUS_TYPES = ("1", "fb", "clt", "5", "cm", "out")
 RECENT_OVERLAP_HOURS = 3.0
 RECENT_MAX_LOOKBACK_DAYS = 45
 RECENT_STALE_REFRESH = 10
+# --recent daily groups (2026-12-18): club+schedule once a day after the first
+# class; memberships+orders+unsubs+status once a day after the last class.
+RECENT_GROUPS_STATE = SCRIPT_DIR / "state" / "recent_groups.json"
+RECENT_CLASS_DELAY = timedelta(minutes=60)  # same delay the post-class tick uses
 DETAIL_FLUSH_EVERY = 25
 # Portal fitboxer/ficha ids are 24-char hex Mongo ObjectIds. Some bookings
 # instead carry a Salesforce-style id (e.g. 18-char 00Q… lead), which the
@@ -1294,6 +1298,9 @@ class Extractor:
         self.activity_cutoff: Optional[datetime] = None
         self.active_fitboxers: set[str] = set()
         self.track_membership_changes = False
+        # --recent: cutoff used only while loading the daily commercial group
+        # (orders/unsubs/status/memberships); None = use activity_cutoff.
+        self.commercial_activity_cutoff: Optional[datetime] = None
 
     def mark_active(self, fid: Optional[str], *stamps: Optional[datetime]) -> None:
         """Record activity for the incremental detail refresh.
@@ -1304,6 +1311,8 @@ class Extractor:
         if not fid:
             return
         cutoff = self.activity_cutoff
+        if self.commercial_activity_cutoff is not None:
+            cutoff = self.commercial_activity_cutoff
         known = []
         for ts in stamps:
             if ts is None:
@@ -1698,6 +1707,25 @@ class Extractor:
         self.add_count("schedule_slots", self.write_rows("h4c.schedule_slots", rows, ["id"]))
         self.commit()
         log.info("Loaded schedule slots=%s", len(rows))
+
+    def load_slots_from_db(self) -> None:
+        """Weekly template from h4c.schedule_slots (no portal call), for _match_slot."""
+        try:
+            cur = self.db_cursor()
+            cur.execute(
+                "SELECT id, day_of_week, hour, coalesce(is_removed, false) FROM h4c.schedule_slots WHERE club_id = %s OR club_id IS NULL",
+                (self.club_id,),
+            )
+            self.slots = [
+                {"id": str(r[0]), "day_of_week": r[1], "hour": r[2], "is_removed": bool(r[3])}
+                for r in cur.fetchall()
+            ]
+            self.commit()
+            log.info("Schedule slots from DB (portal schedule skipped): %s", len(self.slots))
+        except Exception as exc:
+            self.close_pg()
+            self.slots = []
+            log.warning("Could not read schedule slots from DB: %s", exc)
 
     def _match_slot(self, starts_at: Optional[datetime]) -> Optional[str]:
         if not starts_at or not self.slots:
@@ -2973,6 +3001,8 @@ class Extractor:
         activity_cutoff: Optional[datetime] = None,
         all_details: bool = False,
         stale_refresh: int = RECENT_STALE_REFRESH,
+        groups: Optional[dict[str, Any]] = None,
+        run_started: Optional[datetime] = None,
     ) -> None:
         """Incremental refresh since the last successful run. Safe alongside a
         running backfill: separate staging SQLite file and idempotent upserts.
@@ -3000,14 +3030,52 @@ class Extractor:
             session_end,
             self.activity_cutoff.astimezone(MADRID).isoformat(timespec="minutes") if self.activity_cutoff else "all",
         )
-        self.load_club()
-        self.load_schedule()
-        self.load_memberships()
+        # Daily groups. groups=None keeps the historical behaviour (everything).
+        do_club = True if groups is None else bool(groups.get("club"))
+        do_shop = True if groups is None else bool(groups.get("commercial"))
+        run_started = run_started or datetime.now(UTC)
+        if do_club:
+            self.load_club()
+            self.load_schedule()
+            if groups is not None:
+                record_group_success("club", run_started)
+        else:
+            # Classes store schedule_slot_id by matching the weekly template;
+            # take it from the DB so skipping the portal query does not blank it.
+            self.load_slots_from_db()
+            log.info("Skipping club + schedule (daily group already loaded today or not due yet)")
+        if do_shop:
+            self.load_memberships()
         self.load_classes_window(start, end, upcoming=True, finished=True, details=True)
         self.load_sessions(start, session_end)
-        self.load_orders(start, session_end)
-        self.load_unsubs(start, session_end)
-        self.load_status(start, session_end)
+        if do_shop:
+            shop_start = start
+            if groups is not None and groups.get("commercial_start") is not None:
+                shop_start = min(start, groups["commercial_start"])
+            shop_cutoff = activity_cutoff
+            if groups is not None and groups.get("commercial_cutoff") is not None and not all_details:
+                base = activity_cutoff or groups["commercial_cutoff"]
+                shop_cutoff = min(base, groups["commercial_cutoff"])
+            log.info(
+                "Commercial group: orders/unsubs/status %s..%s (ficha cutoff %s)",
+                shop_start,
+                session_end,
+                shop_cutoff.astimezone(MADRID).isoformat(timespec="minutes") if shop_cutoff else "all",
+            )
+            # Fichas of people whose only recent activity is an order, unsub or
+            # status change must still be picked up even though the previous
+            # successful run (global cutoff) is more recent than that activity.
+            self.commercial_activity_cutoff = shop_cutoff if shop_cutoff != activity_cutoff else None
+            try:
+                self.load_orders(shop_start, session_end)
+                self.load_unsubs(shop_start, session_end)
+                self.load_status(shop_start, session_end)
+            finally:
+                self.commercial_activity_cutoff = None
+            if groups is not None:
+                record_group_success("commercial", run_started)
+        else:
+            log.info("Skipping memberships, orders, unsubs and status (daily group, after the last class)")
         if all_details:
             ids = list(self.fitboxer_ids_seen)
             log.info("Loading %s fitboxer details (recent, all seen)", len(ids))
@@ -3084,6 +3152,227 @@ def resolve_club_id(client: H4CClient) -> str:
         return did
     # fallback known Ourense club
     return "6656d71b24aa9a0008d08e49"
+
+
+def load_recent_groups_state() -> dict[str, Any]:
+    try:
+        data = json.loads(RECENT_GROUPS_STATE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except (OSError, json.JSONDecodeError) as exc:
+        log.warning("Could not read %s (%s); daily groups will be fetched", RECENT_GROUPS_STATE.name, exc)
+        return {}
+
+
+def record_group_success(group: str, run_started: datetime) -> None:
+    """Persist the start time of the run that last loaded a daily group OK."""
+    try:
+        data = load_recent_groups_state()
+        prev = parse_dt((data.get(group) or {}).get("started_at")) if isinstance(data.get(group), dict) else None
+        if prev is not None and prev.tzinfo is None:
+            prev = prev.replace(tzinfo=UTC)
+        if prev is None or run_started >= prev:
+            data[group] = {
+                "started_at": run_started.astimezone(UTC).isoformat(),
+                "recorded_at": datetime.now(UTC).isoformat(),
+            }
+        RECENT_GROUPS_STATE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = RECENT_GROUPS_STATE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(RECENT_GROUPS_STATE)
+    except Exception as exc:  # never fail the extraction because of the marker
+        log.warning("Could not record daily group %s: %s", group, exc)
+
+
+def _group_started(state: dict[str, Any], group: str) -> Optional[datetime]:
+    entry = state.get(group)
+    if not isinstance(entry, dict):
+        return None
+    ts = parse_dt(entry.get("started_at"))
+    if ts is not None and ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    return ts
+
+
+def day_class_bounds(conn: psycopg.Connection, day: date) -> tuple[Optional[datetime], Optional[datetime], str]:
+    """(first start, last start, source) of the day's real, non-cancelled classes.
+
+    Same merging as the post-class tick: the portal keeps an upcoming row and,
+    once finished, another row with a different id for the same start, so rows
+    are merged by start minute; a start counts as cancelled only if every row
+    for it is cancelled. Falls back to the weekly template when h4c.classes has
+    no rows for the day. (None, None, ...) when the day has no classes.
+    """
+    lo = datetime(day.year, day.month, day.day, tzinfo=MADRID)
+    hi = lo + timedelta(days=1)
+    cur = conn.cursor()
+    cur.execute(
+        """
+        SELECT min(starts_at), bool_and(coalesce(is_cancelled, false))
+          FROM h4c.classes
+         WHERE starts_at >= %s AND starts_at < %s
+         GROUP BY date_trunc('minute', starts_at)
+         ORDER BY 1
+        """,
+        (lo, hi),
+    )
+    rows = cur.fetchall()
+    conn.rollback()
+    source = "classes"
+    starts: list[datetime] = []
+    if rows:
+        starts = [r[0] for r in rows if not r[1]]
+    else:
+        source = "schedule_slots"
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT DISTINCT hour FROM h4c.schedule_slots
+             WHERE day_of_week = %s AND coalesce(is_removed, false) = false AND hour IS NOT NULL
+            """,
+            (day.isoweekday(),),
+        )
+        for (hour,) in cur.fetchall():
+            try:
+                hh, mm = str(hour).strip().split(":")[:2]
+                starts.append(datetime(day.year, day.month, day.day, int(hh), int(mm), tzinfo=MADRID))
+            except (ValueError, TypeError):
+                continue
+        conn.rollback()
+    starts = sorted(t.astimezone(MADRID) for t in starts)
+    if not starts:
+        return None, None, source + (" (all cancelled)" if rows else " (none)")
+    return starts[0], starts[-1], source
+
+
+def plan_recent_groups(
+    conn: psycopg.Connection,
+    *,
+    now: datetime,
+    watermark: Optional[datetime],
+    overlap_hours: float,
+    state: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Decide which daily groups this --recent run loads.
+
+    club (club + schedule): once per day, from the update one hour after the
+      first class; retried by later runs of the day until it succeeds.
+    commercial (memberships, orders, unsubs, status): once per day, from the
+      update one hour after the last class; retried later the same evening and,
+      if still missing, by the next day's runs (catch-up) until it succeeds.
+    Unknown class information => load the group (safe).
+    """
+    state = load_recent_groups_state() if state is None else state
+    now = now.astimezone(MADRID)
+    today = now.date()
+    overlap = timedelta(hours=max(0.0, overlap_hours))
+    plan: dict[str, Any] = {"club": True, "commercial": True, "reasons": []}
+
+    club_last = _group_started(state, "club")
+    try:
+        first, last, src = day_class_bounds(conn, today)
+        known = True
+    except Exception as exc:
+        log.warning("Could not read today's classes (%s); loading daily groups", exc)
+        first = last = None
+        src = "error"
+        known = False
+
+    # ---- club + schedule
+    if not known:
+        plan["reasons"].append("club: clases del día desconocidas -> se pide")
+    elif club_last is not None and club_last.astimezone(MADRID).date() >= today:
+        plan["club"] = False
+        plan["reasons"].append("club: ya cargado hoy")
+    elif first is None:
+        # Day without (non-cancelled) classes: no post-class update is expected;
+        # a manual run loads it only if it was not loaded today.
+        plan["reasons"].append(f"club: sin clases hoy [{src}] -> se pide si no se cargó hoy")
+    elif now >= first + RECENT_CLASS_DELAY:
+        plan["reasons"].append(f"club: tras la primera clase {first:%H:%M} [{src}]")
+    else:
+        plan["club"] = False
+        plan["reasons"].append(f"club: aún no ha pasado 1h de la primera clase {first:%H:%M}")
+
+    # ---- commercial
+    comm_last = _group_started(state, "commercial")
+    if comm_last is None:
+        try:
+            comm_last = last_commercial_watermark(conn)
+        except Exception as exc:
+            log.warning("Could not read last commercial run (%s); using global watermark", exc)
+            comm_last = watermark
+    # Pending from an earlier day? Look at the last day before today that had classes.
+    pending_prev = False
+    if comm_last is None:
+        pending_prev = True
+    else:
+        for back in range(1, 15):
+            d = today - timedelta(days=back)
+            try:
+                _f, d_last, _s = day_class_bounds(conn, d)
+            except Exception:
+                d_last = None
+                break
+            if d_last is not None:
+                if comm_last < d_last + RECENT_CLASS_DELAY:
+                    pending_prev = True
+                break
+    loaded_after_last_today = (
+        known and last is not None and comm_last is not None and comm_last >= last + RECENT_CLASS_DELAY
+    )
+    if not known:
+        plan["reasons"].append("commercial: clases del día desconocidas -> se pide")
+    elif loaded_after_last_today:
+        plan["commercial"] = False
+        plan["reasons"].append("commercial: ya cargado hoy tras la última clase")
+    elif last is not None and now >= last + RECENT_CLASS_DELAY:
+        plan["reasons"].append(f"commercial: tras la última clase {last:%H:%M} [{src}]")
+    elif pending_prev:
+        plan["reasons"].append("commercial: pendiente de un día anterior -> recuperación")
+    elif last is None and (comm_last is None or comm_last.astimezone(MADRID).date() < today):
+        plan["reasons"].append(f"commercial: sin clases hoy [{src}] y no cargado hoy -> se pide")
+    else:
+        plan["commercial"] = False
+        plan["reasons"].append("commercial: se pedirá tras la última clase")
+
+    # Commercial window: since the last successful commercial load - overlap.
+    ref = comm_last
+    if ref is not None:
+        cutoff = ref - overlap
+        cstart = cutoff.astimezone(MADRID).date()
+        floor = today - timedelta(days=RECENT_MAX_LOOKBACK_DAYS)
+        if cstart < floor:
+            cstart = floor
+            cutoff = datetime(floor.year, floor.month, floor.day, tzinfo=MADRID)
+        plan["commercial_start"] = min(cstart, today)
+        plan["commercial_cutoff"] = cutoff
+    plan["commercial_last"] = comm_last
+    plan["club_last"] = club_last
+    return plan
+
+
+def last_commercial_watermark(conn: psycopg.Connection) -> Optional[datetime]:
+    """Fallback when state/recent_groups.json has no commercial marker: start of
+    the last successful run that loaded the commercial group. Runs that skipped
+    it record daily_groups.commercial = false; older runs always loaded it."""
+    cur = conn.cursor()
+    cur.execute(
+        """
+        SELECT max(started_at) FROM h4c.extraction_runs
+         WHERE status = 'success' AND trigger IN ('recent', 'incremental')
+           AND coalesce(raw -> 'daily_groups' ->> 'commercial', 'true') <> 'false'
+        """
+    )
+    row = cur.fetchone()
+    conn.rollback()
+    if not row or row[0] is None:
+        return None
+    ts = row[0]
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    return ts
 
 
 def last_success_watermark(conn: psycopg.Connection) -> Optional[datetime]:
@@ -3179,6 +3468,12 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument("--from-date", dest="from_date", default=None, help="Override class backfill start (YYYY-MM-DD)")
     p.add_argument("--to-date", dest="to_date", default=None, help="Override end date (YYYY-MM-DD)")
     p.add_argument("--shop-from", dest="shop_from", default=None, help="Override orders/unsubs/status start (YYYY-MM-DD)")
+    p.add_argument(
+        "--all-groups",
+        dest="all_groups",
+        action="store_true",
+        help="--recent: always load club/schedule and memberships/orders/unsubs/status (ignore daily groups)",
+    )
     return p.parse_args(argv)
 
 
@@ -3206,6 +3501,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         start = date.fromisoformat(args.from_date) if args.from_date else (today - timedelta(days=3))
     watermark: Optional[datetime] = None
     activity_cutoff: Optional[datetime] = None
+    run_started = datetime.now(UTC)
+    groups: Optional[dict[str, Any]] = None
 
     shop_start = date.fromisoformat(args.shop_from) if args.shop_from else BACKFILL_START
     shop_from_log = shop_start if mode == "backfill" else start
@@ -3236,6 +3533,25 @@ def main(argv: Optional[list[str]] = None) -> int:
             except Exception:
                 pass
         return 2
+
+    if mode == "recent" and not args.from_date and not args.shop_from and not args.all_groups:
+        try:
+            probe = connect_postgres()
+            try:
+                groups = plan_recent_groups(
+                    probe, now=run_started, watermark=watermark, overlap_hours=args.overlap_hours
+                )
+            finally:
+                probe.close()
+            log.info(
+                "Daily groups: club+schedule=%s commercial=%s | %s",
+                "load" if groups["club"] else "skip",
+                "load" if groups["commercial"] else "skip",
+                "; ".join(groups["reasons"]),
+            )
+        except Exception as exc:
+            log.warning("Could not plan daily groups (%s); loading everything", exc)
+            groups = None
 
     if mode == "recent":
         if args.from_date:
@@ -3299,6 +3615,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 activity_cutoff=activity_cutoff,
                 all_details=args.all_details,
                 stale_refresh=args.stale_refresh,
+                groups=groups,
+                run_started=run_started,
             )
         else:
             ext.incremental(today=end)
@@ -3319,6 +3637,19 @@ def main(argv: Optional[list[str]] = None) -> int:
                     "watermark": watermark.isoformat() if watermark else None,
                     "activity_cutoff": activity_cutoff.isoformat() if activity_cutoff else None,
                     "details_refreshed": len(ext.detailed_fitboxers),
+                    **(
+                        {
+                            "daily_groups": {
+                                "club": bool(groups.get("club")),
+                                "commercial": bool(groups.get("commercial")),
+                                "commercial_start": groups["commercial_start"].isoformat()
+                                if groups.get("commercial_start")
+                                else None,
+                            }
+                        }
+                        if groups is not None
+                        else {}
+                    ),
                 },
             )
         finally:
