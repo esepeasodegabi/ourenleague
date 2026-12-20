@@ -1208,6 +1208,27 @@ def upsert(
     for row in rows:
         cleaned.append({k: v for k, v in row.items() if k not in GENERATED_COLS})
     rows = cleaned
+    # Merge rows sharing a primary key: ON CONFLICT DO UPDATE fails with
+    # CardinalityViolation if one statement touches the same row twice (e.g. the
+    # portal lists a fitboxer twice in a class). Later non-null values win;
+    # earlier non-null values are kept where the later row is empty.
+    merged: dict[tuple, dict[str, Any]] = {}
+    dupes = 0
+    for row in rows:
+        key = tuple(str(row.get(k)) for k in pk_list)
+        prev = merged.get(key)
+        if prev is None:
+            merged[key] = dict(row)
+            continue
+        dupes += 1
+        for c, v in row.items():
+            if v is not None and v != {} and v != "":
+                prev[c] = v
+            else:
+                prev.setdefault(c, v)
+    if dupes:
+        logging.warning("upsert %s: merged %d duplicate row(s) by %s", table, dupes, pk_list)
+    rows = list(merged.values())
     cols = list(rows[0].keys())
     for row in rows:
         for c in cols:
