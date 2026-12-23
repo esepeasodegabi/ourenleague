@@ -7,12 +7,12 @@
   "season_start": "2026-12-01",
   "season_end": "2027-01-31",
   "status": "live",
-  "generated_at": "2026-12-23T21:36:08+01:00",
+  "generated_at": "2026-12-23T22:42:09+01:00",
   "data_until": "2026-12-23",
   "top": 40,
   "total_ranked": 181,
   "people_with_attendance": 180,
-  "attended_classes": 106,
+  "attended_classes": 107,
   "social_pending": false,
   "referral_links": 468,
   "rules": {
@@ -2646,9 +2646,9 @@
       "name": "Cristina E.",
       "initials": "CE",
       "photo": "img/2b1fc6ccb143ac07.jpg",
-      "points": 98,
-      "training_days": 10,
-      "classes": 10,
+      "points": 104,
+      "training_days": 11,
+      "classes": 11,
       "breakdown": [
         {
           "key": "vuelta",
@@ -2764,9 +2764,9 @@
         {
           "key": "rutina",
           "label": "Rutina",
-          "points": 32,
-          "count": 6,
-          "detail": "4 × 5 (día 2) + 2 × 6 (día 3)",
+          "points": 38,
+          "count": 7,
+          "detail": "4 × 5 (día 2) + 3 × 6 (día 3)",
           "pending": false,
           "events": [
             {
@@ -2816,6 +2816,14 @@
               "trainer": "Alicia G.",
               "points": 5,
               "reason": "2.º día de la semana 21–27 dic"
+            },
+            {
+              "date": "2026-12-23",
+              "time": "21:30",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 6,
+              "reason": "3.er día de la semana 21–27 dic"
             }
           ]
         },
