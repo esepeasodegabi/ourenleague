@@ -7,12 +7,12 @@
   "season_start": "2026-12-01",
   "season_end": "2027-01-31",
   "status": "live",
-  "generated_at": "2026-12-23T10:44:16+01:00",
+  "generated_at": "2026-12-23T11:39:27+01:00",
   "data_until": "2026-12-23",
   "top": 40,
-  "total_ranked": 180,
-  "people_with_attendance": 179,
-  "attended_classes": 102,
+  "total_ranked": 181,
+  "people_with_attendance": 180,
+  "attended_classes": 103,
   "social_pending": false,
   "referral_links": 468,
   "rules": {
@@ -42,9 +42,9 @@
       "name": "Andrea B.",
       "initials": "AB",
       "photo": "img/373e5054df476ca0.jpg",
-      "points": 199,
+      "points": 201,
       "training_days": 20,
-      "classes": 32,
+      "classes": 33,
       "breakdown": [
         {
           "key": "vuelta",
@@ -298,9 +298,9 @@
         {
           "key": "doblete",
           "label": "Doblete",
-          "points": 24,
-          "count": 12,
-          "detail": "12 × 2",
+          "points": 26,
+          "count": 13,
+          "detail": "13 × 2",
           "pending": false,
           "events": [
             {
@@ -393,6 +393,14 @@
             },
             {
               "date": "2026-12-22",
+              "time": "09:30",
+              "class_name": "Fitboxing",
+              "trainer": "Alicia G.",
+              "points": 2,
+              "reason": "Doblete: 2 clases (09:30, 10:30)"
+            },
+            {
+              "date": "2026-12-23",
               "time": "09:30",
               "class_name": "Fitboxing",
               "trainer": "Alicia G.",
